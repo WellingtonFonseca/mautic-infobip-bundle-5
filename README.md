@@ -14,5 +14,5 @@ Install: copy the folder to `plugins/MauticInfobipBundle`, then
 Icon glyph: [Comment Circle Alt Chat Message](https://www.svgrepo.com/collection/basicons-interface-line-icons/)
 SVG, collection Basicons Interface Line Icons on SVG Repo, MIT License, by
 [basicons](https://www.svgrepo.com/author/basicons/). The source is
-`Assets/img/comment-circle-alt.svg`; `Assets/img/icon.png` is the glyph with a black outline and white fill
+`Assets/img/comment-circle-alt.svg`; `Assets/img/icon.png` is the glyph with a black outline, white fill and three black dots
 on Mautic's blue disc with a long shadow, as the other plugins' icons.
