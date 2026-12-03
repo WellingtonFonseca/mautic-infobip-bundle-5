@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\Integration;
+
+use Mautic\PluginBundle\Entity\Integration;
+use Mautic\PluginBundle\Integration\AbstractIntegration;
+
+/**
+ * Gives the plugin its tile on Settings > Plugins. The plugin has no keys and no features yet, so a new integration is born on, and
+ * its tile is colored. The tile's icon is Assets/img/mauticinfobip.png (core looks for <integration name in lower case>.png, not for
+ * icon.png; icon.png is the same file, for the plugin's own page).
+ */
+class InfobipIntegration extends AbstractIntegration
+{
+    public const NAME = 'MauticInfobip';
+
+    public const ICON = 'plugins/MauticInfobipBundle/Assets/img/mauticinfobip.png';
+
+    public function getName(): string
+    {
+        return self::NAME;
+    }
+
+    public function getDisplayName(): string
+    {
+        return 'Infobip';
+    }
+
+    /**
+     * Core builds the row of a new integration (no id yet) and hands it here before saving it, unpublished. It is published here.
+     */
+    public function setIntegrationSettings(Integration $settings): void
+    {
+        if (null === $settings->getId()) {
+            $settings->setIsPublished(true);
+        }
+
+        parent::setIntegrationSettings($settings);
+    }
+
+    public function getAuthenticationType(): string
+    {
+        return 'none';
+    }
+}
