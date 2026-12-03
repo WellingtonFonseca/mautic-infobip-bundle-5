@@ -11,7 +11,7 @@ return [
     'author'       => 'Wellington Fonseca',
     'services'     => [
         'integrations' => [
-            'mautic.integration.infobip' => [
+            'mautic.integration.mauticinfobip' => [
                 'class'     => MauticInfobipIntegration::class,
                 'arguments' => [
                     'event_dispatcher',
