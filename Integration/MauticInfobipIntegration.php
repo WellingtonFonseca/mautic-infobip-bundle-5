@@ -12,7 +12,7 @@ use Mautic\PluginBundle\Integration\AbstractIntegration;
  * its tile is colored. The tile's icon is Assets/img/mauticinfobip.png (core looks for <integration name in lower case>.png, not for
  * icon.png; icon.png is the same file, for the plugin's own page).
  */
-class InfobipIntegration extends AbstractIntegration
+class MauticInfobipIntegration extends AbstractIntegration
 {
     public const NAME = 'MauticInfobip';
 

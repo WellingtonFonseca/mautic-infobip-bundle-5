@@ -12,8 +12,8 @@ return function (ContainerConfigurator $configurator): void {
         ->autoconfigure()
         ->public();
 
-    // Integration/InfobipIntegration.php is registered in Config/config.php (services.integrations) with core's service ids, as every
+    // Integration/MauticInfobipIntegration.php is registered in Config/config.php (services.integrations) with core's service ids, as every
     // Mautic Integration is, so autowiring does not load it.
     $services->load('MauticPlugin\\MauticInfobipBundle\\', '../')
-        ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/InfobipIntegration.php'])).'}');
+        ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticInfobipIntegration.php'])).'}');
 };

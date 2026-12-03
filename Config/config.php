@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use MauticPlugin\MauticInfobipBundle\Integration\InfobipIntegration;
+use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 
 return [
     'name'         => 'Infobip',
@@ -12,7 +12,7 @@ return [
     'services'     => [
         'integrations' => [
             'mautic.integration.infobip' => [
-                'class'     => InfobipIntegration::class,
+                'class'     => MauticInfobipIntegration::class,
                 'arguments' => [
                     'event_dispatcher',
                     'mautic.helper.cache_storage',
