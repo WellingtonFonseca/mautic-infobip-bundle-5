@@ -3,6 +3,9 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-04
+<!-- v0.7.0 -->
+- O Test connection agora mostra as permissões da chave: um aviso verde com o que está liberado (enviar SMS, relatórios de entrega, logs e saldo) e um aviso vermelho com o que falta e qual escopo ativar
+- O resultado do teste fica salvo no número: emblemas Send, Reports, Logs e Balance (verde, vermelho ou cinza se nunca testado) aparecem na lista, nos detalhes e na edição do número
 <!-- v0.6.0 -->
 - O plugin agora envia SMS pelo Infobip usando a conta e o remetente do número escolhido (usado pelos templates de SMS do N8N Dispatch)
 <!-- v0.5.0 -->

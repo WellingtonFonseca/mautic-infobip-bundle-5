@@ -24,7 +24,7 @@ grupo: Visão geral
 - O Base URL é o endereço da conta, como aparece na página de API da Infobip (https://xxxxx.api.infobip.com). Precisa ser https, sem usuário e senha. Se vier com caminho, o teste usa só o endereço da conta.
 - A chave de API é enviada no cabeçalho Authorization: App chave. Ela é guardada criptografada; o olho mostra a chave salva. Para trocar, digite outra; em branco, mantém a atual.
 - Na lista, a coluna Status ativa ou desativa o número.
-- Botão Test connection: faz uma consulta de leitura (o saldo da conta) com o Base URL e a chave salvos. Salve antes de testar uma mudança.
+- Botão Test connection: faz consultas de leitura (nada é enviado) com o Base URL e a chave salvos e mostra as permissões da chave: um aviso verde com o que está liberado (enviar SMS, relatórios, logs; o saldo é opcional) e um aviso vermelho com o que falta. O resultado fica salvo no número como emblemas Send, Reports, Logs e Balance (verde = liberado, vermelho = sem permissão, cinza = nunca testado). Salve antes de testar uma mudança.
 - Resultados do teste: conectado (inclui 403: a chave é válida, só não lê o saldo); chave recusada (401); Base URL errado (404); conta inalcançável; ou outro erro da Infobip.
 - Permissões: em Configurações > Funções há a seção Infobip, com ver, criar, editar e excluir números (próprios e de outros).
 - O envio de SMS por campanha ainda não está disponível.
