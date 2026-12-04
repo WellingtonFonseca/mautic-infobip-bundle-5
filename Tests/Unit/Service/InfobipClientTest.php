@@ -46,4 +46,67 @@ class InfobipClientTest extends TestCase
         $this->assertSame('mautic.infobip.number.test.unreachable', $res['message']);
         $this->assertStringNotContainsString('TOP-SECRET-KEY', json_encode($res));
     }
+
+    /**
+     * @return array{0: resource, 1: string, 2: string} process, base url, file where the fake Infobip logs each request path
+     */
+    private function fakeInfobip(int $status): array
+    {
+        $dir = sys_get_temp_dir().'/infobip-client-test-'.getmypid().'-'.$status;
+        @mkdir($dir);
+        $log = $dir.'/requests.log';
+        @unlink($log);
+        file_put_contents($dir.'/router.php', '<?php file_put_contents('.var_export($log, true).', $_SERVER["REQUEST_URI"]."|".($_SERVER["HTTP_AUTHORIZATION"] ?? "")."\n", FILE_APPEND); http_response_code('.$status.'); echo "{}";');
+
+        $sock = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int) substr(strrchr((string) stream_socket_get_name($sock, false), ':'), 1);
+        fclose($sock);
+
+        $proc = proc_open(['php', '-S', '127.0.0.1:'.$port, $dir.'/router.php'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); ++$i) {
+            usleep(100000);
+        }
+
+        return [$proc, 'http://127.0.0.1:'.$port, $log];
+    }
+
+    public function testForbiddenMeansTheKeyWorksButHasNoBalanceScope(): void
+    {
+        [$proc, $url] = $this->fakeInfobip(403);
+        try {
+            $res = $this->client('sms-only-key')->testConnection((new InfobipNumber())->setBaseUrl($url));
+        } finally {
+            proc_terminate($proc);
+        }
+
+        $this->assertTrue($res['ok']);
+        $this->assertSame(403, $res['status']);
+        $this->assertSame('mautic.infobip.number.test.forbidden', $res['message']);
+    }
+
+    public function testUnauthorizedStillFails(): void
+    {
+        [$proc, $url] = $this->fakeInfobip(401);
+        try {
+            $res = $this->client('wrong-key')->testConnection((new InfobipNumber())->setBaseUrl($url));
+        } finally {
+            proc_terminate($proc);
+        }
+
+        $this->assertFalse($res['ok']);
+        $this->assertSame('mautic.infobip.number.test.unauthorized', $res['message']);
+    }
+
+    public function testBaseUrlWithEndpointPathStillHitsTheBalanceEndpointWithTheKey(): void
+    {
+        [$proc, $url, $log] = $this->fakeInfobip(200);
+        try {
+            $res = $this->client('the-key')->testConnection((new InfobipNumber())->setBaseUrl($url.'/sms/2/text/advanced'));
+        } finally {
+            proc_terminate($proc);
+        }
+
+        $this->assertTrue($res['ok']);
+        $this->assertSame(InfobipClient::TEST_PATH.'|App the-key', trim((string) file_get_contents($log)));
+    }
 }
