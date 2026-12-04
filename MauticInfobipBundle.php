@@ -20,7 +20,7 @@ class MauticInfobipBundle extends PluginBundleBase
      */
     public static function onPluginUpdate(Plugin $plugin, MauticFactory $factory, $metadata = null, ?Schema $installedSchema = null): void
     {
-        if (!empty($metadata[InfobipNumber::class]) && (null === $installedSchema || !$installedSchema->hasTable(InfobipNumber::TABLE_NAME))) {
+        if (!empty($metadata[InfobipNumber::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME))) {
             self::installPluginSchema([$metadata[InfobipNumber::class]], $factory);
 
             return;
