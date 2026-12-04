@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticInfobipBundle\Service;
 
 use GuzzleHttp\Client;
+use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * Talks to Infobip with the account of one InfobipNumber (its Base URL and its key, `Authorization: App <key>`).
@@ -25,8 +27,11 @@ class InfobipClient
     // No separate reports probe: GET /sms/1/reports consumes the reports it returns (limit=0 is not proven to be ignored-safe),
     // so the reports flag is read from the logs probe, which only reads. Never call /sms/1/reports or /sms/1/inbox/reports.
 
-    public function __construct(private readonly InfobipNumberModel $model)
-    {
+    public function __construct(
+        private readonly InfobipNumberModel $model,
+        private readonly ?CoreParametersHelper $coreParametersHelper = null,
+        private readonly ?RouterInterface $router = null,
+    ) {
     }
 
     /**
@@ -155,19 +160,24 @@ class InfobipClient
     /**
      * Sends one SMS from the sender of the number. Never throws; the key never appears in the result.
      *
-     * @return array{accepted: bool, status: ?int, messageId: ?string, error: ?string, response: string}
+     * With a token on the number and a site_url, the message carries `notifyUrl` (the report webhook, ReportController) and
+     * `callbackData` (what the sender wants back in the report, e.g. its log id).
+     *
+     * @return array{accepted: bool, status: ?int, messageId: ?string, error: ?string, response: string, code: ?string}
+     *
+     * `code` is Infobip's status name of a refusal (e.g. REJECTED_NOT_ENOUGH_CREDITS), null when not refused by name.
      */
-    public function sendSms(InfobipNumber $number, string $to, string $text): array
+    public function sendSms(InfobipNumber $number, string $to, string $text, ?string $callbackData = null): array
     {
         $key = $this->model->decryptApiKey($number);
 
         if ('' === $key || '' === (string) $number->getBaseUrl()) {
-            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'incomplete number', 'response' => ''];
+            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'incomplete number', 'response' => '', 'code' => null];
         }
 
         // The last "Test connection" saw the key without the send scope: no call to Infobip until the test is run again.
         if (!$number->isAllowed('send')) {
-            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'send not enabled for this key (run "Test connection" on the number)', 'response' => ''];
+            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'send not enabled for this key (run "Test connection" on the number)', 'response' => '', 'code' => null];
         }
 
         try {
@@ -176,16 +186,12 @@ class InfobipClient
                 $this->origin($number).self::SEND_PATH,
                 [
                     'headers' => ['Authorization' => 'App '.$key, 'Accept' => 'application/json', 'Content-Type' => 'application/json'],
-                    'json'    => ['messages' => [[
-                        'from'         => (string) $number->getSender(),
-                        'destinations' => [['to' => $to]],
-                        'text'         => $text,
-                    ]]],
+                    'json'    => ['messages' => [$this->messageBody($number, $to, $text, $callbackData)]],
                 ]
             );
         } catch (\Throwable) {
             // The exception text can carry the URL: only a fixed message goes out.
-            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'unreachable', 'response' => ''];
+            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'unreachable', 'response' => '', 'code' => null];
         }
 
         $status = $response->getStatusCode();
@@ -208,7 +214,48 @@ class InfobipClient
             'messageId' => isset($first['messageId']) ? (string) $first['messageId'] : null,
             'error'     => $error,
             'response'  => mb_substr($raw, 0, 2000),
+            'code'      => !$ok && '' !== (string) ($first['status']['name'] ?? '') ? (string) $first['status']['name'] : null,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function messageBody(InfobipNumber $number, string $to, string $text, ?string $callbackData): array
+    {
+        $message = [
+            'from'         => (string) $number->getSender(),
+            'destinations' => [['to' => $to]],
+            'text'         => $text,
+        ];
+
+        $notifyUrl = $this->reportUrl($number);
+
+        if (null !== $notifyUrl) {
+            $message['notifyUrl']         = $notifyUrl;
+            $message['notifyContentType'] = 'application/json';
+
+            if (null !== $callbackData && '' !== $callbackData) {
+                $message['callbackData'] = $callbackData;
+            }
+        }
+
+        return $message;
+    }
+
+    /**
+     * Path only (ABSOLUTE_PATH) on the site_url: a send runs from cron, where the router has no request host.
+     */
+    private function reportUrl(InfobipNumber $number): ?string
+    {
+        $token = (string) $number->getReportToken();
+        $site  = null !== $this->coreParametersHelper ? rtrim((string) $this->coreParametersHelper->get('site_url'), '/') : '';
+
+        if (null === $this->router || '' === $token || '' === $site || null === $number->getId()) {
+            return null;
+        }
+
+        return $site.$this->router->generate('mautic_infobip.sms_report', ['numberId' => $number->getId(), 'token' => $token], RouterInterface::ABSOLUTE_PATH);
     }
 
     /**

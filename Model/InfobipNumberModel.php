@@ -63,6 +63,8 @@ class InfobipNumberModel extends FormModel
             $entity->setPermissions([]);
         }
 
+        $entity->ensureReportToken();
+
         parent::saveEntity($entity, $unlock);
     }
 

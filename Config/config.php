@@ -7,7 +7,7 @@ use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 return [
     'name'         => 'Infobip',
     'description'  => 'Infobip for Mautic: SMS through the Infobip API.',
-    'version'      => '0.7.0',
+    'version'      => '0.8.0',
     'author'       => 'Wellington Fonseca',
     'routes'       => [
         'main' => [
@@ -18,6 +18,15 @@ return [
             'mautic_infobip.number_action' => [
                 'path'       => '/infobip/numbers/{objectAction}/{objectId}',
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\NumberController::executeAction',
+            ],
+        ],
+        // Infobip posts the delivery report of each message here; the secret token of the number is the login.
+        'public' => [
+            'mautic_infobip.sms_report' => [
+                'path'         => '/infobip/report/{numberId}/{token}',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\ReportController::reportAction',
+                'methods'      => ['POST'],
+                'requirements' => ['numberId' => '\\d+'],
             ],
         ],
     ],

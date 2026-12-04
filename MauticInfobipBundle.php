@@ -30,5 +30,16 @@ class MauticInfobipBundle extends PluginBundleBase
         if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME)->hasColumn('permissions')) {
             $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME.' ADD permissions LONGTEXT DEFAULT NULL');
         }
+
+        // 0.8.0: the secret of the URL of the delivery reports; the numbers already saved get theirs now.
+        if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME)->hasColumn('report_token')) {
+            $connection = $factory->getDatabase();
+            $table      = MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME;
+            $connection->executeStatement('ALTER TABLE '.$table.' ADD report_token VARCHAR(255) DEFAULT NULL');
+
+            foreach ($connection->fetchFirstColumn('SELECT id FROM '.$table) as $id) {
+                $connection->executeStatement('UPDATE '.$table.' SET report_token = ? WHERE id = ?', [bin2hex(random_bytes(16)), $id]);
+            }
+        }
     }
 }

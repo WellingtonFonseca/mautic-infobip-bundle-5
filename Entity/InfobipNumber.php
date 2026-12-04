@@ -39,6 +39,9 @@ class InfobipNumber extends FormEntity
     /** What the key can do, as the last "Test connection" saw it: {send, reports, logs, balance => bool}. Empty = never tested. */
     private ?string $permissions = null;
 
+    /** Secret in the URL Infobip posts the delivery reports of this number to (the route has no login); 32 hex chars. */
+    private ?string $reportToken = null;
+
     /** The abilities the test checks; the senders of messages read them before calling Infobip. */
     public const PERMISSIONS = ['send', 'reports', 'logs', 'balance'];
 
@@ -67,6 +70,7 @@ class InfobipNumber extends FormEntity
         $builder->addNamedField('baseUrl', 'string', 'base_url');
         $builder->addNamedField('apiKey', 'text', 'api_key', true);
         $builder->addNamedField('permissions', 'text', 'permissions', true);
+        $builder->addNamedField('reportToken', 'string', 'report_token', true);
     }
 
     public static function loadValidatorMetadata(ClassMetadata $metadata): void
@@ -188,6 +192,21 @@ class InfobipNumber extends FormEntity
     public function isAllowed(string $name): bool
     {
         return false !== $this->permissionFlag($name);
+    }
+
+    public function getReportToken(): ?string
+    {
+        return $this->reportToken;
+    }
+
+    /** Creates the secret of the report URL when the number has none; an existing one is kept (Infobip already has the URL of sent messages). */
+    public function ensureReportToken(): self
+    {
+        if ('' === (string) $this->reportToken) {
+            $this->reportToken = bin2hex(random_bytes(16));
+        }
+
+        return $this;
     }
 
     public function getPlainApiKey(): ?string
