@@ -1,10 +1,24 @@
 {#
   "Test connection" of one saved number: Assets/js/infobip-numbers.js posts to the url and writes the answer into the result span.
-  Needs: number.
+  Needs: number. Optional: primary (true on the edit page: core's primary button, as Save; the list keeps the small ghost one).
 #}
+{% set testUrl = path('mautic_infobip.number_action', {'objectAction': 'test', 'objectId': number.getId()}) %}
 <span class="infobip-test">
-    <button type="button" class="btn btn-ghost btn-sm" data-infobip-test="{{ path('mautic_infobip.number_action', {'objectAction': 'test', 'objectId': number.getId()}) }}">
-        <i class="ri-plug-line" aria-hidden="true"></i> {{ 'mautic.infobip.number.test.button'|trans }}
-    </button>
+    {% if primary|default(false) %}
+        {% include '@MauticCore/Helper/button.html.twig' with {
+            buttons: [
+                {
+                    variant    : 'primary',
+                    label      : 'mautic.infobip.number.test.button'|trans,
+                    icon       : 'ri-plug-line',
+                    attributes : {'type': 'button', 'data-infobip-test': testUrl},
+                },
+            ],
+        } only %}
+    {% else %}
+        <button type="button" class="btn btn-ghost btn-sm" data-infobip-test="{{ testUrl }}">
+            <i class="ri-plug-line" aria-hidden="true"></i> {{ 'mautic.infobip.number.test.button'|trans }}
+        </button>
+    {% endif %}
     <span class="infobip-test__result" role="status" aria-live="polite"></span>
 </span>

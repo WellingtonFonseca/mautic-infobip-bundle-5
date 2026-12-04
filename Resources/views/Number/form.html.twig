@@ -112,9 +112,9 @@
                                 <div class="col-xs-6"><div class="alert alert-info">{{ (entity.id ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help')|trans }}</div></div>
                             </div>
                             {% if entity.id %}
-                                <div class="form-group">
-                                    {% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}
-                                    <p class="help-block">{{ 'mautic.infobip.number.test.help'|trans }}</p>
+                                <div class="row">
+                                    <div class="col-xs-6">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity, 'primary': true} only %}</div>
+                                    <div class="col-xs-6"><div class="alert alert-warning">{{ 'mautic.infobip.number.test.help'|trans }}</div></div>
                                 </div>
                             {% endif %}
                         </div>
