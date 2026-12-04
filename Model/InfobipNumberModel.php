@@ -49,9 +49,13 @@ class InfobipNumberModel extends FormModel
         $plain = (string) $entity->getPlainApiKey();
 
         if ('' !== $plain) {
+            // The form shows the saved key, so saving without touching it posts the same key: only another key is another account.
+            if (!hash_equals($this->decryptApiKey($entity), $plain)) {
+                $entity->setPermissions([]);
+            }
+
             // plainApiKey stays set (not a column): "Apply" re-renders the form from this entity and must still show the key.
             $entity->setApiKey($this->encryptionHelper->encrypt($plain));
-            $entity->setPermissions([]);
         }
 
         // A new key or Base URL is another account: its permissions are unknown until "Test connection" runs again.
