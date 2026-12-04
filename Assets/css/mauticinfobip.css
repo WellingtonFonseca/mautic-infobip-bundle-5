@@ -12,3 +12,33 @@
     margin: 4px 0 0;
     padding-left: 20px;
 }
+
+/* The icon of the "Infobip" main menu entry (Config/config.php, iconClass): Infobip's logo (Assets/img/infobip-logo.svg, the concentric rounded
+   squares of its symbol, redrawn as a transparent-gap shape) drawn as a mask, so it takes the color of the menu text like the other icons, in
+   every theme. Same technique as .n8ndispatch-logo-icon of N8N Dispatch (twin on purpose: each plugin installs alone). */
+.infobip-logo-icon {
+    /* the box keeps the width core gives every menu icon (26px, so the names line up); the logo is drawn smaller inside it */
+    height: 1.4em;
+    --infobip-logo: url('../img/infobip-logo.svg'); /* relative to this file: it follows the plugin wherever the plugins folder is served */
+    background-color: currentColor;
+    -webkit-mask: var(--infobip-logo) center / 20px auto no-repeat;
+    mask: var(--infobip-logo) center / 20px auto no-repeat;
+}
+
+/* Edit page of a number: the options dropdown goes to the far right, past Save/Apply/Cancel (as .n8ndispatch-template-actions). */
+.infobip-number-actions {
+    order: 1;
+}
+
+/* "Test connection" button and its answer */
+.infobip-test__result {
+    margin-left: 8px;
+}
+
+.infobip-test__result--ok {
+    color: var(--support-success, #2e7d32);
+}
+
+.infobip-test__result--error {
+    color: var(--support-error, #c62828);
+}

@@ -9,6 +9,35 @@ return [
     'description'  => 'Infobip for Mautic: SMS through the Infobip API.',
     'version'      => '0.3.0',
     'author'       => 'Wellington Fonseca',
+    'routes'       => [
+        'main' => [
+            'mautic_infobip.number_index' => [
+                'path'       => '/infobip/numbers/{page}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\NumberController::indexAction',
+            ],
+            'mautic_infobip.number_action' => [
+                'path'       => '/infobip/numbers/{objectAction}/{objectId}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\NumberController::executeAction',
+            ],
+        ],
+    ],
+    'menu'         => [
+        'main' => [
+            'mautic.infobip.menu.root' => [
+                'id'        => 'mautic_infobip_root',
+                'iconClass' => 'infobip-logo-icon',
+                // The submenu's permission: core drops a submenu whose parent is hidden and shows it at the top of the menu
+                'access'    => ['infobip:numbers:viewown', 'infobip:numbers:viewother'],
+                'priority'  => 34,
+            ],
+            'mautic.infobip.number.menu.index' => [
+                'route'    => 'mautic_infobip.number_index',
+                'access'   => ['infobip:numbers:viewown', 'infobip:numbers:viewother'],
+                'parent'   => 'mautic.infobip.menu.root',
+                'priority' => 10,
+            ],
+        ],
+    ],
     'services'     => [
         'integrations' => [
             'mautic.integration.mauticinfobip' => [

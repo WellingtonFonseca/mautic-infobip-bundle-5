@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\Model;
+
+use Mautic\CoreBundle\Helper\EncryptionHelper;
+use Mautic\CoreBundle\Model\FormModel;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumberRepository;
+use MauticPlugin\MauticInfobipBundle\Form\Type\InfobipNumberType;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Contracts\Service\Attribute\Required;
+
+/**
+ * Backs Controller/NumberController.php (looked up as 'infobip.number', see the alias in Config/services.php).
+ *
+ * @extends FormModel<InfobipNumber>
+ */
+class InfobipNumberModel extends FormModel
+{
+    private EncryptionHelper $encryptionHelper;
+
+    #[Required]
+    public function setEncryptionHelper(EncryptionHelper $encryptionHelper): void
+    {
+        $this->encryptionHelper = $encryptionHelper;
+    }
+
+    public function getRepository(): InfobipNumberRepository
+    {
+        return $this->em->getRepository(InfobipNumber::class);
+    }
+
+    public function getPermissionBase(): string
+    {
+        return 'infobip:numbers';
+    }
+
+    /**
+     * Encrypts the key typed on the form; a blank one keeps the key already saved.
+     *
+     * @param InfobipNumber $entity
+     * @param bool          $unlock
+     */
+    public function saveEntity($entity, $unlock = true): void
+    {
+        $plain = (string) $entity->getPlainApiKey();
+
+        if ('' !== $plain) {
+            $entity->setApiKey($this->encryptionHelper->encrypt($plain));
+            $entity->setPlainApiKey(null);
+        }
+
+        parent::saveEntity($entity, $unlock);
+    }
+
+    /**
+     * The key in clear, for a call to Infobip. Never log it.
+     */
+    public function decryptApiKey(InfobipNumber $number): string
+    {
+        $stored = (string) $number->getApiKey();
+        if ('' === $stored) {
+            return '';
+        }
+
+        $decrypted = $this->encryptionHelper->decrypt($stored);
+
+        return is_string($decrypted) ? $decrypted : '';
+    }
+
+    public function createForm($entity, $formFactory, $action = null, $options = []): FormInterface
+    {
+        if (!$entity instanceof InfobipNumber) {
+            throw new MethodNotAllowedHttpException(['InfobipNumber']);
+        }
+
+        if (!empty($action)) {
+            $options['action'] = $action;
+        }
+
+        return $formFactory->create(InfobipNumberType::class, $entity, $options);
+    }
+
+    public function getEntity($id = null): ?InfobipNumber
+    {
+        if (null === $id) {
+            return new InfobipNumber();
+        }
+
+        return parent::getEntity($id);
+    }
+}

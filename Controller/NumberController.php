@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\Controller;
+
+use Mautic\CoreBundle\Controller\AbstractStandardFormController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use Symfony\Contracts\Service\Attribute\Required;
+
+/**
+ * Infobip > Numbers: Mautic's standard CRUD (same shape as N8nDispatch's template screens) plus the "Test connection"
+ * action. Routes mautic_infobip.number_index/_action (Config/config.php), views in Resources/views/Number.
+ */
+class NumberController extends AbstractStandardFormController
+{
+    private InfobipClient $client;
+
+    #[Required]
+    public function setClient(InfobipClient $client): void
+    {
+        $this->client = $client;
+    }
+
+    protected function getModelName(): string
+    {
+        return 'infobip.number';
+    }
+
+    protected function getTemplateBase(): string
+    {
+        return '@MauticInfobip/Number';
+    }
+
+    protected function getPermissionBase(): string
+    {
+        return 'infobip:numbers';
+    }
+
+    protected function getDefaultOrderColumn(): string
+    {
+        return 'name';
+    }
+
+    public function indexAction(Request $request, $page = 1): Response
+    {
+        return parent::indexStandard($request, $page);
+    }
+
+    /**
+     * @return JsonResponse|Response
+     */
+    public function newAction(Request $request)
+    {
+        return parent::newStandard($request);
+    }
+
+    /**
+     * @return JsonResponse|Response
+     */
+    public function editAction(Request $request, $objectId, $ignorePost = false)
+    {
+        return parent::editStandard($request, $objectId, $ignorePost);
+    }
+
+    /**
+     * @return JsonResponse|RedirectResponse|Response
+     */
+    public function cloneAction(Request $request, $objectId)
+    {
+        return parent::cloneStandard($request, $objectId);
+    }
+
+    /**
+     * @return JsonResponse|RedirectResponse
+     */
+    public function deleteAction(Request $request, $objectId)
+    {
+        return parent::deleteStandard($request, $objectId);
+    }
+
+    /**
+     * @return JsonResponse|RedirectResponse
+     */
+    public function batchDeleteAction(Request $request)
+    {
+        return parent::batchDeleteStandard($request);
+    }
+
+    /**
+     * "Test connection": one read-only call to Infobip with this number's Base URL and key. Answers JSON
+     * {ok, status, message} with the message already translated; the key is never in it.
+     */
+    public function testAction(Request $request, $objectId): JsonResponse
+    {
+        $number = $this->getModel($this->getModelName())->getEntity($objectId);
+
+        if (null === $number || null === $number->getId()) {
+            return new JsonResponse(['ok' => false, 'status' => null, 'message' => $this->translator->trans('mautic.infobip.number.test.not_found_number')], Response::HTTP_NOT_FOUND);
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
+            return new JsonResponse(['ok' => false, 'status' => null, 'message' => $this->translator->trans('mautic.core.accessdenied')], Response::HTTP_FORBIDDEN);
+        }
+
+        $result            = $this->client->testConnection($number);
+        $result['message'] = $this->translator->trans($result['message'], ['%status%' => $result['status']]);
+
+        return new JsonResponse($result);
+    }
+
+    protected function getViewArguments(array $args, $action): array
+    {
+        if ('edit' === $action) {
+            // Same 'permissions' shape as indexStandard(): the Clone/Delete options dropdown of the edit page needs it.
+            $args['viewParameters']['permissions'] = $this->security->isGranted(
+                [
+                    $this->getPermissionBase().':create',
+                    $this->getPermissionBase().':deleteown',
+                    $this->getPermissionBase().':deleteother',
+                ],
+                'RETURN_ARRAY'
+            );
+        }
+
+        return $args;
+    }
+}

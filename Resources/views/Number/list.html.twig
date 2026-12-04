@@ -1,0 +1,131 @@
+{#
+  Own list view, as N8nDispatch's SMS list (core's Standard list probes getCategory, which these entities have not).
+#}
+{% set isIndex = 'index' == tmpl ? true : false %}
+{% set tmpl = 'list' %}
+{% extends isIndex ? '@MauticCore/Default/content.html.twig' : '@MauticCore/Default/raw_output.html.twig' %}
+
+{% block mauticContent %}infobipnumber{% endblock %}
+
+{% block headerTitle %}{{ 'mautic.infobip.number.header.index'|trans }}{% endblock %}
+
+{% block content %}
+    {% if isIndex %}
+    <div id="page-list-wrapper" class="panel panel-default">
+        {{- include('@MauticCore/Helper/list_toolbar.html.twig', {
+            'searchValue': searchValue,
+            'action': currentRoute,
+            'list_actions': include('@MauticCore/Helper/toolbar_page_actions.html.twig', {
+                'templateButtons': {
+                    'new': permissions['infobip:numbers:create'],
+                },
+                'routeBase': 'infobip.number',
+                'langVar': 'infobip.number',
+            })
+        }) -}}
+        <div class="page-list">
+            {{ block('listContent') }}
+        </div>
+    </div>
+    {% else %}
+        {{ block('listContent') }}
+    {% endif %}
+{% endblock %}
+
+{% block listContent %}
+    {% if items is defined and items is not empty %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="infobipNumberTable">
+                <thead>
+                <tr>
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'checkall': 'true',
+                        'target': '#infobipNumberTable',
+                        'langVar': 'infobip.number',
+                        'routeBase': 'infobip.number',
+                        'templateButtons': {
+                            'delete': permissions['infobip:numbers:deleteown'] or permissions['infobip:numbers:deleteother'],
+                        },
+                    }) }}
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.number',
+                        'orderBy': 'ib.name',
+                        'text': 'mautic.core.name',
+                        'class': 'col-infobipnumber-name',
+                        'default': true,
+                    }) }}
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.number',
+                        'orderBy': 'ib.sender',
+                        'text': 'mautic.infobip.number.sender',
+                        'class': 'col-infobipnumber-sender',
+                    }) }}
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.number',
+                        'orderBy': 'ib.baseUrl',
+                        'text': 'mautic.infobip.number.base_url',
+                        'class': 'col-infobipnumber-base-url',
+                    }) }}
+                    <th scope="col">{{ 'mautic.infobip.number.api_key'|trans }}</th>
+                    <th scope="col">{{ 'mautic.infobip.number.test.column'|trans }}</th>
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.number',
+                        'orderBy': 'ib.id',
+                        'text': 'mautic.core.id',
+                        'class': 'visible-md visible-lg col-infobipnumber-id',
+                    }) }}
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    {% set canEdit = securityHasEntityAccess(permissions['infobip:numbers:editown'], permissions['infobip:numbers:editother'], item.getCreatedBy()) %}
+                    <tr>
+                        <td>
+                            {{- include('@MauticCore/Helper/list_actions.html.twig', {
+                                'item': item,
+                                'templateButtons': {
+                                    'edit': canEdit,
+                                    'clone': permissions['infobip:numbers:create'],
+                                    'delete': securityHasEntityAccess(permissions['infobip:numbers:deleteown'], permissions['infobip:numbers:deleteother'], item.getCreatedBy()),
+                                },
+                                'routeBase': 'infobip.number',
+                                'langVar': 'infobip.number',
+                                'translationBase': 'mautic.infobip.number',
+                            }) -}}
+                        </td>
+                        <td>
+                            {{- include('@MauticCore/Helper/publishstatus_icon.html.twig', {
+                                'item': item,
+                                'model': 'infobip.number',
+                            }) -}}
+                            {% if canEdit %}
+                                <a href="{{ path('mautic_infobip.number_action', {'objectAction': 'edit', 'objectId': item.getId()}) }}" data-toggle="ajax">{{ item.getName() }}</a>
+                            {% else %}
+                                {{ item.getName() }}
+                            {% endif %}
+                        </td>
+                        <td class="col-infobipnumber-sender">{{ item.getSender() }}</td>
+                        <td class="col-infobipnumber-base-url">{{ item.getBaseUrl() }}</td>
+                        <td><span class="infobip-api-key-mask" title="{{ 'mautic.infobip.number.api_key.masked'|trans }}">••••••••</span></td>
+                        <td>
+                            {% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': item} only %}
+                        </td>
+                        <td class="visible-md visible-lg">{{ item.getId() }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-footer">
+            {{- include('@MauticCore/Helper/pagination.html.twig', {
+                'totalItems': totalItems,
+                'page': page,
+                'limit': limit,
+                'baseUrl': path('mautic_infobip.number_index'),
+                'sessionVar': 'infobip.number',
+            }) -}}
+        </div>
+    {% else %}
+        {{ include('@MauticCore/Helper/noresults.html.twig') }}
+    {% endif %}
+{% endblock %}

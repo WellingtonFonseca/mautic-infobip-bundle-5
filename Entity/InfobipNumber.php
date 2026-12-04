@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use Mautic\CoreBundle\Doctrine\Mapping\ClassMetadataBuilder;
+use Mautic\CoreBundle\Entity\FormEntity;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use Symfony\Component\Validator\Mapping\ClassMetadata;
+
+/**
+ * One Infobip account ("number"): its sender, its own Base URL and its own API key (`Authorization: App <key>`).
+ * Nothing of an account lives in the plugin's global config; every account is a row here.
+ *
+ * The key is stored encrypted (InfobipNumberModel::saveEntity() does it with mautic.helper.encryption). The form
+ * only ever sees $plainApiKey, which is not a column: blank means "keep the saved key".
+ *
+ * The table is created by MauticInfobipBundle::onPluginUpdate() for installs that already had the plugin.
+ */
+class InfobipNumber extends FormEntity
+{
+    public const TABLE_NAME = 'infobip_numbers';
+
+    private ?int $id = null;
+
+    private ?string $name = null;
+
+    private ?string $sender = null;
+
+    private ?string $baseUrl = null;
+
+    private ?string $apiKey = null;
+
+    private ?string $plainApiKey = null;
+
+    /**
+     * FormEntity::__clone() does not reset this class's own $id (see N8nDispatch's SmsTemplate).
+     */
+    public function __clone()
+    {
+        $this->id = null;
+
+        parent::__clone();
+    }
+
+    /**
+     * @param ORM\ClassMetadata<InfobipNumber> $metadata
+     */
+    public static function loadMetadata(ORM\ClassMetadata $metadata): void
+    {
+        $builder = new ClassMetadataBuilder($metadata);
+
+        $builder->setTable(self::TABLE_NAME)
+            ->setCustomRepositoryClass(InfobipNumberRepository::class);
+
+        $builder->addIdColumns(); // id, name, description (+ FormEntity's columns)
+        $builder->addNamedField('sender', 'string', 'sender');
+        $builder->addNamedField('baseUrl', 'string', 'base_url');
+        $builder->addNamedField('apiKey', 'text', 'api_key', true);
+    }
+
+    public static function loadValidatorMetadata(ClassMetadata $metadata): void
+    {
+        $metadata->addPropertyConstraint('name', new Assert\NotBlank(['message' => 'mautic.core.name.required']));
+        $metadata->addPropertyConstraint('sender', new Assert\NotBlank(['message' => 'mautic.infobip.number.error.sender_required']));
+        $metadata->addPropertyConstraint('baseUrl', new Assert\NotBlank(['message' => 'mautic.infobip.number.error.base_url_required']));
+        $metadata->addConstraint(new Assert\Callback('validate'));
+    }
+
+    public function validate(ExecutionContextInterface $context): void
+    {
+        $host = null !== $this->baseUrl ? parse_url($this->baseUrl) : false;
+
+        if ('' !== (string) $this->baseUrl && (!is_array($host) || 'https' !== ($host['scheme'] ?? '') || '' === ($host['host'] ?? '') || isset($host['user']) || isset($host['pass']))) {
+            $context->buildViolation('mautic.infobip.number.error.base_url_invalid')->atPath('baseUrl')->addViolation();
+        }
+
+        if (null === $this->id && '' === (string) $this->plainApiKey && '' === (string) $this->apiKey) {
+            $context->buildViolation('mautic.infobip.number.error.api_key_required')->atPath('plainApiKey')->addViolation();
+        }
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function setName(?string $name): self
+    {
+        $this->isChanged('name', $name);
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getSender(): ?string
+    {
+        return $this->sender;
+    }
+
+    public function setSender(?string $sender): self
+    {
+        $this->isChanged('sender', $sender);
+        $this->sender = $sender;
+
+        return $this;
+    }
+
+    public function getBaseUrl(): ?string
+    {
+        return $this->baseUrl;
+    }
+
+    /**
+     * "xyz.api.infobip.com" is taken as https://xyz.api.infobip.com, and a trailing slash is dropped.
+     */
+    public function setBaseUrl(?string $baseUrl): self
+    {
+        $baseUrl = null === $baseUrl ? null : rtrim(trim($baseUrl), '/');
+
+        if (null !== $baseUrl && '' !== $baseUrl && !preg_match('#^[a-z][a-z0-9+.-]*://#i', $baseUrl)) {
+            $baseUrl = 'https://'.$baseUrl;
+        }
+
+        $this->isChanged('baseUrl', $baseUrl);
+        $this->baseUrl = $baseUrl;
+
+        return $this;
+    }
+
+    /**
+     * The encrypted key, as stored.
+     */
+    public function getApiKey(): ?string
+    {
+        return $this->apiKey;
+    }
+
+    public function setApiKey(?string $apiKey): self
+    {
+        $this->apiKey = $apiKey;
+
+        return $this;
+    }
+
+    public function getPlainApiKey(): ?string
+    {
+        return $this->plainApiKey;
+    }
+
+    public function setPlainApiKey(?string $plainApiKey): self
+    {
+        $this->plainApiKey = $plainApiKey;
+
+        return $this;
+    }
+}
