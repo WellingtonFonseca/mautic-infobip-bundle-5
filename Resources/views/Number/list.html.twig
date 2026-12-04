@@ -112,6 +112,7 @@
                                   data-state="{{ item.isPublished() ? 'published' : 'unpublished' }}"
                                   data-text-published="{{ 'mautic.core.form.active'|trans }}" data-text-unpublished="{{ 'mautic.core.form.inactive'|trans }}"
                                   title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
+                            {{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': item}, with_context = false) }}
                         </td>
                         <td>
                             {{- include('@MauticCore/Helper/publishstatus_icon.html.twig', {

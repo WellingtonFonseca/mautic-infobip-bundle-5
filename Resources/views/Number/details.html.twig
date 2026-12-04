@@ -9,6 +9,7 @@
         {% set statusText = (entity.isPublished ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
         <span class="mp-badge badge-icon badge-lg infobip-number-status {{ (entity.isPublished ? 'production' : 'failed')|badge_color }}"
               title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
+        {{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': entity, 'size': 'lg'}, with_context = false) }}
     </div>
     <ul class="nav nav-tabs nav-tabs-contained">
         <li class="active"><a href="#infobip-details-account" role="tab" data-toggle="tab">{{ 'mautic.infobip.number.tab.account'|trans }}</a></li>

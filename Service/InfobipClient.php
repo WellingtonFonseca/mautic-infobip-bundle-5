@@ -77,22 +77,23 @@ class InfobipClient
     /**
      * Checklist of what the key can do, with read-only probes (nothing is sent, nothing is consumed).
      *
-     * @return array{error: ?string, passed: list<string>, failed: list<string>}
+     * @return array{error: ?string, passed: list<string>, failed: list<string>, flags: array<string, bool>}
      *
      * `error` is a translation key when the check cannot go on (no key, unreachable, key refused); `passed` and `failed`
-     * are translation keys (mautic.infobip.number.perm.*). The key never appears in the result.
+     * are translation keys (mautic.infobip.number.perm.*); `flags` is name => bool of what the probes saw (a probe that could not verify is left out). The key never appears in the result.
      */
     public function checkPermissions(InfobipNumber $number): array
     {
         $key = $this->model->decryptApiKey($number);
 
         if ('' === $key || '' === (string) $number->getBaseUrl()) {
-            return ['error' => 'mautic.infobip.number.test.incomplete', 'passed' => [], 'failed' => []];
+            return ['error' => 'mautic.infobip.number.test.incomplete', 'passed' => [], 'failed' => [], 'flags' => []];
         }
 
         $origin = $this->origin($number);
         $passed = [];
         $failed = [];
+        $flags  = [];
 
         // [name, method, path, body, status that means "has the scope", optional]
         $probes = [
@@ -106,25 +107,27 @@ class InfobipClient
             $status = $this->probe($origin, $key, $method, $path, $body);
 
             if (null === $status) {
-                return ['error' => 'mautic.infobip.number.test.unreachable', 'passed' => $passed, 'failed' => $failed];
+                return ['error' => 'mautic.infobip.number.test.unreachable', 'passed' => $passed, 'failed' => $failed, 'flags' => $flags];
             }
 
             if (401 === $status) {
-                return ['error' => 'mautic.infobip.number.test.unauthorized', 'passed' => [], 'failed' => []];
+                return ['error' => 'mautic.infobip.number.test.unauthorized', 'passed' => [], 'failed' => [], 'flags' => []];
             }
 
             $has = $status >= 200 && $status < 300 || $status === $okStatus;
 
             if ($has) {
-                $passed[] = 'mautic.infobip.number.perm.'.$name;
+                $passed[]      = 'mautic.infobip.number.perm.'.$name;
+                $flags[$name]  = true;
             } elseif (403 === $status) {
+                $flags[$name] = false;
                 $failed[] = 'mautic.infobip.number.perm.'.$name.'.missing'.($optional ? '_optional' : '');
             } else {
                 $failed[] = 'mautic.infobip.number.perm.'.$name.'.unverified';
             }
         }
 
-        return ['error' => null, 'passed' => $passed, 'failed' => $failed];
+        return ['error' => null, 'passed' => $passed, 'failed' => $failed, 'flags' => $flags];
     }
 
     /**
@@ -159,6 +162,11 @@ class InfobipClient
 
         if ('' === $key || '' === (string) $number->getBaseUrl()) {
             return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'incomplete number', 'response' => ''];
+        }
+
+        // The last "Test connection" saw the key without the send scope: no call to Infobip until the test is run again.
+        if (!$number->isAllowed('send')) {
+            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'send not enabled for this key (run "Test connection" on the number)', 'response' => ''];
         }
 
         try {

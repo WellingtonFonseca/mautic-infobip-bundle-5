@@ -51,6 +51,12 @@ class InfobipNumberModel extends FormModel
         if ('' !== $plain) {
             // plainApiKey stays set (not a column): "Apply" re-renders the form from this entity and must still show the key.
             $entity->setApiKey($this->encryptionHelper->encrypt($plain));
+            $entity->setPermissions([]);
+        }
+
+        // A new key or Base URL is another account: its permissions are unknown until "Test connection" runs again.
+        if (null !== $entity->getId() && array_key_exists('baseUrl', $entity->getChanges())) {
+            $entity->setPermissions([]);
         }
 
         parent::saveEntity($entity, $unlock);

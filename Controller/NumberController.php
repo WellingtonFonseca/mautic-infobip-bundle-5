@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticInfobipBundle\Controller;
 
 use Mautic\CoreBundle\Controller\AbstractStandardFormController;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -134,6 +135,13 @@ class NumberController extends AbstractStandardFormController
         }
 
         $result = $this->client->checkPermissions($number);
+        // The test is what enables or blocks the abilities of the number (InfobipNumber::isAllowed()): what it saw is saved.
+        // A probe that could not verify keeps the saved value; a key refused or an unreachable Infobip changes nothing.
+        if (null === $result['error']) {
+            $number->setPermissions($result['flags'] + $number->getPermissions());
+            $this->getModel($this->getModelName())->getRepository()->saveEntity($number);
+        }
+
         $trans  = fn (string $id): string => $this->translator->trans($id);
 
         return new JsonResponse([
@@ -141,6 +149,7 @@ class NumberController extends AbstractStandardFormController
             'message' => null !== $result['error'] ? $trans($result['error']) : null,
             'passed'  => array_map($trans, $result['passed']),
             'failed'  => array_map($trans, $result['failed']),
+            'badges'  => null === $result['error'] ? array_map(fn (string $name): string => match ($number->permissionFlag($name)) { true => 'green', false => 'red', default => 'gray' }, array_combine(InfobipNumber::PERMISSIONS, InfobipNumber::PERMISSIONS)) : null,
         ]);
     }
 

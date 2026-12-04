@@ -84,6 +84,18 @@
                 }
             }
 
+            if (data.badges) {
+                Array.prototype.forEach.call(document.querySelectorAll('[data-infobip-perm]'), function (badge) {
+                    var color = data.badges[badge.getAttribute('data-infobip-perm')] || 'gray';
+                    var state = {green: 'on', red: 'off'}[color] || 'unknown';
+                    var text = badge.getAttribute('data-label') + ': ' + badge.getAttribute('data-text-' + state);
+
+                    badge.className = badge.className.replace(/\bbadge-(green|red|gray)\b/g, 'badge-' + color);
+                    badge.setAttribute('title', text);
+                    badge.setAttribute('aria-label', text);
+                });
+            }
+
             button.disabled = false;
         }
 

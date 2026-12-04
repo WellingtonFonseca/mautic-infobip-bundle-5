@@ -36,6 +36,12 @@ class InfobipNumber extends FormEntity
 
     private ?string $plainApiKey = null;
 
+    /** What the key can do, as the last "Test connection" saw it: {send, reports, logs, balance => bool}. Empty = never tested. */
+    private ?string $permissions = null;
+
+    /** The abilities the test checks; the senders of messages read them before calling Infobip. */
+    public const PERMISSIONS = ['send', 'reports', 'logs', 'balance'];
+
     /**
      * FormEntity::__clone() does not reset this class's own $id (see N8nDispatch's SmsTemplate).
      */
@@ -60,6 +66,7 @@ class InfobipNumber extends FormEntity
         $builder->addNamedField('sender', 'string', 'sender');
         $builder->addNamedField('baseUrl', 'string', 'base_url');
         $builder->addNamedField('apiKey', 'text', 'api_key', true);
+        $builder->addNamedField('permissions', 'text', 'permissions', true);
     }
 
     public static function loadValidatorMetadata(ClassMetadata $metadata): void
@@ -149,6 +156,38 @@ class InfobipNumber extends FormEntity
         $this->apiKey = $apiKey;
 
         return $this;
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function getPermissions(): array
+    {
+        $data = null !== $this->permissions ? json_decode($this->permissions, true) : null;
+
+        return is_array($data) ? array_map('boolval', array_intersect_key($data, array_flip(self::PERMISSIONS))) : [];
+    }
+
+    /**
+     * @param array<string, bool> $permissions
+     */
+    public function setPermissions(array $permissions): self
+    {
+        $this->permissions = [] === $permissions ? null : json_encode(array_intersect_key($permissions, array_flip(self::PERMISSIONS)));
+
+        return $this;
+    }
+
+    /** true / false as the last test saw it; null = the test never saw it (never tested). */
+    public function permissionFlag(string $name): ?bool
+    {
+        return $this->getPermissions()[$name] ?? null;
+    }
+
+    /** Only a test that saw the ability missing blocks it: a number never tested keeps working. */
+    public function isAllowed(string $name): bool
+    {
+        return false !== $this->permissionFlag($name);
     }
 
     public function getPlainApiKey(): ?string
