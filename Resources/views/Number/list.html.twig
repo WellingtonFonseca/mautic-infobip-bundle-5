@@ -70,7 +70,6 @@
                         'class': 'col-infobipnumber-base-url',
                     }) }}
                     <th scope="col">{{ 'mautic.infobip.number.api_key'|trans }}</th>
-                    <th scope="col">{{ 'mautic.infobip.number.test.column'|trans }}</th>
                     {{ include('@MauticCore/Helper/tableheader.html.twig', {
                         'sessionVar': 'infobip.number',
                         'orderBy': 'ib.id',
@@ -129,9 +128,6 @@
                         <td class="col-infobipnumber-sender">{{ item.getSender() }}</td>
                         <td class="col-infobipnumber-base-url">{{ item.getBaseUrl() }}</td>
                         <td><span class="infobip-api-key-mask" title="{{ 'mautic.infobip.number.api_key.masked'|trans }}">••••••••</span></td>
-                        <td>
-                            {% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': item} only %}
-                        </td>
                         <td class="visible-md visible-lg">{{ item.getId() }}</td>
                     </tr>
                 {% endfor %}

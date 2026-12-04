@@ -113,8 +113,12 @@
                             </div>
                             {% if entity.id %}
                                 <div class="row">
-                                    <div class="col-xs-6">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity, 'primary': true} only %}</div>
+                                    <div class="col-xs-6">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}</div>
                                     <div class="col-xs-6"><div class="alert alert-warning">{{ 'mautic.infobip.number.test.help'|trans }}</div></div>
+                                </div>
+                                {# The answer of the test (Assets/js/infobip-numbers.js): an alert, green or red, over the whole width. #}
+                                <div class="row">
+                                    <div class="col-xs-12"><div id="infobip-test-result" class="alert hide" role="status" aria-live="polite"></div></div>
                                 </div>
                             {% endif %}
                         </div>

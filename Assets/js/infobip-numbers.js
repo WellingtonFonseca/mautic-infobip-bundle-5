@@ -1,6 +1,6 @@
 /**
- * The "Test connection" button of the Infobip numbers (list and edit page; Resources/views/Number/_test_button.html.twig).
- * Posts to the number's test url (NumberController::testAction) and writes the answer next to the button.
+ * The "Test connection" button of the Infobip numbers (edit page; Resources/views/Number/_test_button.html.twig).
+ * Posts to the number's test url (NumberController::testAction) and writes the answer, in an alert, below the button.
  * Delegated on the document: the list and the form are loaded by ajax, with no page load.
  */
 (function (window, document) {
@@ -15,16 +15,16 @@
 
         event.preventDefault();
 
-        var result = button.parentNode.querySelector('.infobip-test__result');
+        var result = document.getElementById('infobip-test-result');
 
         function show(ok, text) {
-            result.className = 'infobip-test__result ' + (ok ? 'infobip-test__result--ok' : 'infobip-test__result--error');
+            result.className = 'alert ' + (ok ? 'alert-success' : 'alert-danger');
             result.textContent = text;
             button.disabled = false;
         }
 
         button.disabled = true;
-        result.className = 'infobip-test__result';
+        result.className = 'alert alert-info';
         result.textContent = '…';
 
         window.fetch(button.getAttribute('data-infobip-test'), {
