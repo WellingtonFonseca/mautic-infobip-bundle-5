@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\EventListener;
+
+use Mautic\CoreBundle\CoreEvents;
+use Mautic\CoreBundle\Event\CustomContentEvent;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+
+/**
+ * Loads the plugin's script and style on every page, so the change log tab of the plugin's settings modal
+ * (opened by ajax, with no page load of its own) is there when the modal comes up.
+ */
+class AssetInjectionSubscriber implements EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            CoreEvents::VIEW_INJECT_CUSTOM_CONTENT => 'injectViewCustomContent',
+        ];
+    }
+
+    public function injectViewCustomContent(CustomContentEvent $customContentEvent): void
+    {
+        if ('page.header.left' !== $customContentEvent->getContext()) {
+            return;
+        }
+
+        $jsRelativePath  = 'Assets/js/plugin-changelog-tab.js';
+        $cssRelativePath = 'Assets/css/mauticinfobip.css';
+
+        $customContentEvent->addContent(
+            '<script src="/plugins/MauticInfobipBundle/'.$jsRelativePath.'?v='.$this->assetVersion($jsRelativePath).'"></script>'
+            .'<link rel="stylesheet" href="/plugins/MauticInfobipBundle/'.$cssRelativePath.'?v='.$this->assetVersion($cssRelativePath).'">'
+        );
+    }
+
+    /**
+     * A filemtime()-based ?v= busts the browser's cache of the plain static files when they change.
+     */
+    private function assetVersion(string $relativePath): int
+    {
+        $mtime = @filemtime(dirname(__DIR__).'/'.$relativePath);
+
+        return false !== $mtime ? $mtime : time();
+    }
+}

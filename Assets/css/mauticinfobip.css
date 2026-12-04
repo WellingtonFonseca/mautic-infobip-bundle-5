@@ -1,0 +1,14 @@
+/* The change log on the plugin's settings screen: a scrolling list of days. */
+.mauticinfobip-changelog {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.mauticinfobip-changelog__day {
+    margin-bottom: 12px;
+}
+
+.mauticinfobip-changelog__day ul {
+    margin: 4px 0 0;
+    padding-left: 20px;
+}

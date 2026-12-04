@@ -6,6 +6,7 @@ namespace MauticPlugin\MauticInfobipBundle\Integration;
 
 use Mautic\PluginBundle\Entity\Integration;
 use Mautic\PluginBundle\Integration\AbstractIntegration;
+use MauticPlugin\MauticInfobipBundle\Service\Changelog;
 
 /**
  * Gives the plugin its tile on Settings > Plugins. The plugin has no keys and no features yet, so a new integration is born on, and
@@ -43,5 +44,24 @@ class MauticInfobipIntegration extends AbstractIntegration
     public function getAuthenticationType(): string
     {
         return 'none';
+    }
+
+    /**
+     * The change log under the fields of the first tab (core draws the 'custom' note there).
+     * Core asks for the other sections too, and wants its own [text, type] pair for them.
+     *
+     * @return array<int|string, mixed>
+     */
+    public function getFormNotes($section)
+    {
+        if ('custom' !== $section) {
+            return parent::getFormNotes($section);
+        }
+
+        return [
+            'custom'     => true,
+            'template'   => '@MauticInfobip/Integration/_notes.html.twig',
+            'parameters' => ['days' => Changelog::days()],
+        ];
     }
 }

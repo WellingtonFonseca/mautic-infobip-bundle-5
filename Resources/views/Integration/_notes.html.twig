@@ -1,0 +1,7 @@
+{#
+  The 'custom' note of the plugin's settings screen (Integration::getFormNotes('custom'), drawn under the fields of the
+  first tab): the change log. Assets/js/plugin-changelog-tab.js moves it into a tab of its own.
+  Needs: days (Service/Changelog::days()), a list of {date, items}.
+#}
+
+{% include '@MauticInfobip/Integration/_changelog.html.twig' %}
