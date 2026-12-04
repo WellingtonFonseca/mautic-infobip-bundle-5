@@ -76,7 +76,7 @@ a[data-infobip-status-action]:hover * {
     max-width: 95vw;
 }
 
-/* The permission badges (send, reports, logs, balance): in a row, below the status badge, with a gap as the other badge rows. */
+/* The permission badges (send, reports, logs, balance): a row of badges, with the gap of the other badge rows. */
 .infobip-perm-badges {
     display: inline-flex;
     flex-wrap: wrap;

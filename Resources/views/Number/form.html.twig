@@ -29,6 +29,17 @@
     {% endif %}
 {% endblock %}
 
+{# Under the title, where core puts the status badges of a segment, an email or a campaign: Active / Inactive and the abilities the last test saw on the key
+   (the senders of messages obey them, so a changed permission needs a new "Test connection"). Assets/js/infobip-numbers.js recolors them after a test. #}
+{% block publishStatus %}
+    {% if entity.id %}
+        {% set statusText = (entity.isPublished ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
+        <span class="mp-badge badge-icon badge-md infobip-number-status {{ (entity.isPublished ? 'production' : 'failed')|badge_color }}"
+              title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
+        {{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': entity, 'size': 'md'}, with_context = false) }}
+    {% endif %}
+{% endblock %}
+
 {# Clone/Delete inside an options dropdown, as N8nDispatch's template forms (see the note there on why page_actions is not used). #}
 {% block actions %}
     {% if entity.id %}
@@ -123,10 +134,6 @@
                                 <div class="col-xs-6"><div class="alert alert-info">{{ (entity.id ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help')|trans }}</div></div>
                             </div>
                             {% if entity.id %}
-                                {# What the last test saw on the key: the senders of messages obey it, so a changed permission needs a new test. #}
-                                <div class="row mb-md">
-                                    <div class="col-xs-12">{{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': entity, 'size': 'md'}, with_context = false) }}</div>
-                                </div>
                                 <div class="row">
                                     <div class="col-xs-6">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}</div>
                                     <div class="col-xs-6"><div class="alert alert-warning">{{ 'mautic.infobip.number.test.help'|trans }}</div></div>
