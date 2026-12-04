@@ -55,9 +55,13 @@ class InfobipClient
             return ['ok' => true, 'status' => $status, 'message' => 'mautic.infobip.number.test.ok'];
         }
 
+        // 403 = Infobip authenticated the key but it has no balance scope (common for SMS-only keys): the key works.
+        if (403 === $status) {
+            return ['ok' => true, 'status' => $status, 'message' => 'mautic.infobip.number.test.forbidden'];
+        }
+
         $message = match (true) {
             401 === $status => 'mautic.infobip.number.test.unauthorized',
-            403 === $status => 'mautic.infobip.number.test.forbidden',
             404 === $status => 'mautic.infobip.number.test.not_found',
             default         => 'mautic.infobip.number.test.error',
         };
