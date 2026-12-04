@@ -75,3 +75,13 @@ a[data-infobip-status-action]:hover * {
     width: 1100px;
     max-width: 95vw;
 }
+
+/* The balance badge: the remix set has no bare dollar sign (only inside a circle, a box or arrows), so the glyph is the text "$", centered as an icon. */
+.infobip-dollar-glyph::before {
+    content: "$";
+    font-family: inherit;
+    font-style: normal;
+    font-weight: 700;
+    font-size: 1.15em;
+    line-height: 1;
+}
