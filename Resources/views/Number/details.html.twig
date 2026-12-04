@@ -3,13 +3,10 @@
   the same information as the edit page. The API key is only shown as saved, never its value.
 #}
 <div class="infobip-details">
-    {# The number's name as title and, below it, the same status badge of the list's Status column. #}
+    {# The number's name as title and, below it, the badges (the component of the edit page header, _badges.html.twig). #}
     <div class="infobip-modal-head">
         <h1 class="page-header-title infobip-modal-name">{{ entity.name }}</h1>
-        {% set statusText = (entity.isPublished ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
-        <span class="mp-badge badge-icon badge-lg infobip-number-status {{ (entity.isPublished ? 'production' : 'failed')|badge_color }}"
-              title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
-        {{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': entity, 'size': 'lg'}, with_context = false) }}
+        <div class="mt-md d-flex gap-xs">{{ include('@MauticInfobip/Number/_badges.html.twig', {'number': entity, 'size': 'lg'}, with_context = false) }}</div>
     </div>
     <ul class="nav nav-tabs nav-tabs-contained">
         <li class="active"><a href="#infobip-details-account" role="tab" data-toggle="tab">{{ 'mautic.infobip.number.tab.account'|trans }}</a></li>

@@ -1,11 +1,10 @@
 {#
   The four abilities the "Test connection" saw on the key of a number, as icon badges (Assets/css/badges.css; the word comes out on hover):
-  green = enabled, red = not enabled, gray = never tested. Needs: number; size (sm|lg, default sm).
+  the badges come flat, to sit in the flex row of the caller (gap-xs). green = enabled, red = not enabled, gray = never tested. Needs: number; size (sm|lg, default sm).
   data-infobip-perm: Assets/js/infobip-numbers.js recolors them after a test, with the texts in data-text-*.
 #}
 {% set size = size|default('sm') %}
 {% set icons = {'send': 'ri-send-plane-fill', 'reports': 'ri-mail-check-line', 'logs': 'ri-file-list-3-line', 'balance': 'ri-wallet-3-line'} %}
-<span class="infobip-perm-badges">
     {%- for name, icon in icons %}
         {%- set flag = number.permissionFlag(name) %}
         {%- set label = ('mautic.infobip.number.perm.badge.' ~ name)|trans %}
@@ -15,4 +14,3 @@
               data-text-on="{{ 'mautic.infobip.number.perm.badge.on'|trans }}" data-text-off="{{ 'mautic.infobip.number.perm.badge.off'|trans }}" data-text-unknown="{{ 'mautic.infobip.number.perm.badge.unknown'|trans }}"
               title="{{ label }}: {{ stateText }}" aria-label="{{ label }}: {{ stateText }}"><i class="{{ icon }}" aria-hidden="true"></i><span class="badge-text">{{ label }}</span></span>
     {%- endfor %}
-</span>

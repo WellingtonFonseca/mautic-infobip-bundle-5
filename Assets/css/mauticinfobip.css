@@ -75,15 +75,3 @@ a[data-infobip-status-action]:hover * {
     width: 1100px;
     max-width: 95vw;
 }
-
-/* The permission badges (send, reports, logs, balance): a row of badges, with the gap of the other badge rows. */
-.infobip-perm-badges {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    vertical-align: middle;
-}
-
-.infobip-modal-head .infobip-perm-badges {
-    margin-left: 4px;
-}

@@ -33,10 +33,7 @@
    (the senders of messages obey them, so a changed permission needs a new "Test connection"). Assets/js/infobip-numbers.js recolors them after a test. #}
 {% block publishStatus %}
     {% if entity.id %}
-        {% set statusText = (entity.isPublished ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
-        <span class="mp-badge badge-icon badge-md infobip-number-status {{ (entity.isPublished ? 'production' : 'failed')|badge_color }}"
-              title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
-        {{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': entity, 'size': 'md'}, with_context = false) }}
+        {{ include('@MauticInfobip/Number/_badges.html.twig', {'number': entity, 'size': 'md'}, with_context = false) }}
     {% endif %}
 {% endblock %}
 
