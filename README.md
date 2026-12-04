@@ -1,6 +1,6 @@
 <p align="center"><img src="Assets/img/icon.png" alt="Infobip" height="160"></p>
 
-<h3 align="center">Infobip • 0.2.0</h3>
+<h3 align="center">Infobip • 0.2.1</h3>
 
 Mautic 5 plugin to use Infobip inside Mautic, for SMS only. This version is the
 base: it installs, shows in Settings > Plugins with its icon and registers the
