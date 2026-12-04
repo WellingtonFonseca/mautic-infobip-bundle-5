@@ -74,7 +74,8 @@ class ReportController extends AbstractController
 
         $status    = is_array($result['status'] ?? null) ? $result['status'] : [];
         $error     = is_array($result['error'] ?? null) ? $result['error'] : [];
-        $state     = strtolower((string) ($status['groupName'] ?? ''));
+        // Infobip's group UNDELIVERABLE is our state 'undelivered'.
+        $state     = str_replace('undeliverable', 'undelivered', strtolower((string) ($status['groupName'] ?? '')));
         $errorName = '' !== (string) ($error['name'] ?? '') && 'NO_ERROR' !== $error['name'] ? (string) $error['name'] : null;
         $permanent = null !== $errorName && isset($error['permanent']) ? (bool) $error['permanent'] : null;
         $failed    = in_array($state, ['undelivered', 'expired', 'rejected'], true);
