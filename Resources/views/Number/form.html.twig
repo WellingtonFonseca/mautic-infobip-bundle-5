@@ -108,7 +108,18 @@
                                 <div class="col-xs-6"><div class="alert alert-info">{{ 'mautic.infobip.number.base_url.help'|trans }}</div></div>
                             </div>
                             <div class="row">
-                                <div class="col-xs-6">{{ form_row(form.plainApiKey) }}</div>
+                                <div class="col-xs-6">
+                                    <div class="form-group{{ form.plainApiKey.vars.errors|length ? ' has-error' : '' }}">
+                                        {{ form_label(form.plainApiKey) }}
+                                        <div class="input-group">
+                                            {{ form_widget(form.plainApiKey) }}
+                                            <span class="input-group-btn">
+                                                <button type="button" class="btn btn-ghost" data-infobip-reveal data-text-show="{{ 'mautic.infobip.number.api_key.show'|trans }}" data-text-hide="{{ 'mautic.infobip.number.api_key.hide'|trans }}" title="{{ 'mautic.infobip.number.api_key.show'|trans }}" aria-label="{{ 'mautic.infobip.number.api_key.show'|trans }}"><i class="ri-eye-line" aria-hidden="true"></i></button>
+                                            </span>
+                                        </div>
+                                        {{ form_errors(form.plainApiKey) }}
+                                    </div>
+                                </div>
                                 <div class="col-xs-6"><div class="alert alert-info">{{ (entity.id ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help')|trans }}</div></div>
                             </div>
                             {% if entity.id %}

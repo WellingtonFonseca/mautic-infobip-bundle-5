@@ -90,6 +90,11 @@ class InfobipNumberModel extends FormModel
             return new InfobipNumber();
         }
 
-        return parent::getEntity($id);
+        $number = parent::getEntity($id);
+
+        // The edit form shows the saved key (with an eye to reveal it): it goes in as the form's plain key.
+        $number?->setPlainApiKey($this->decryptApiKey($number));
+
+        return $number;
     }
 }

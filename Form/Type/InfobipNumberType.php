@@ -10,14 +10,13 @@ use Mautic\CoreBundle\Form\Type\FormButtonsType;
 use Mautic\CoreBundle\Form\Type\YesNoButtonGroupType;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Create/edit form of an InfobipNumber. The API key is write-only: the field always comes up blank (the key is never
- * sent back to the browser) and a blank post keeps the saved key.
+ * Create/edit form of an InfobipNumber. The API key field comes up with the saved key (decrypted by InfobipNumberModel::getEntity()),
+ * drawn as a password input with an eye to reveal it (Assets/js/infobip-numbers.js); a blank post keeps the saved key.
  *
  * @extends AbstractType<InfobipNumber>
  */
@@ -47,17 +46,13 @@ class InfobipNumberType extends AbstractType
             'attr'       => ['class' => 'form-control', 'placeholder' => 'xxxxx.api.infobip.com'],
         ]);
 
-        $isSaved = ($options['data'] ?? null) instanceof InfobipNumber && null !== $options['data']->getId();
-
-        $builder->add('plainApiKey', PasswordType::class, [
+        $builder->add('plainApiKey', VisiblePasswordType::class, [
             'label'      => 'mautic.infobip.number.api_key',
             'label_attr' => ['class' => 'control-label'],
             'required'   => false,
-            'always_empty' => true,
             'attr'       => [
                 'class'        => 'form-control',
                 'autocomplete' => 'new-password',
-                'placeholder'  => $isSaved ? '••••••••••••' : '',
             ],
         ]);
 
