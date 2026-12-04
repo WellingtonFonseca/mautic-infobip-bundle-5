@@ -21,10 +21,10 @@ grupo: Visão geral
 - No menu lateral, o item Infobip (com o logotipo da Infobip) abre Numbers: a lista dos números de SMS.
 - Cada número tem a própria conta: nome, remetente, Base URL e chave de API. Assim você usa várias contas da Infobip no mesmo Mautic.
 - O remetente é o nome (ou número) que aparece nas mensagens.
-- O Base URL é o endereço da conta, como aparece na página de API da Infobip (https://xxxxx.api.infobip.com). Precisa ser https, sem usuário e senha.
+- O Base URL é o endereço da conta, como aparece na página de API da Infobip (https://xxxxx.api.infobip.com). Precisa ser https, sem usuário e senha. Se vier com caminho, o teste usa só o endereço da conta.
 - A chave de API é enviada no cabeçalho Authorization: App chave. Ela é guardada criptografada; o olho mostra a chave salva. Para trocar, digite outra; em branco, mantém a atual.
 - Na lista, a coluna Status ativa ou desativa o número.
 - Botão Test connection: faz uma consulta de leitura (o saldo da conta) com o Base URL e a chave salvos. Salve antes de testar uma mudança.
-- Resultados do teste: conectado; chave recusada (401); sem acesso ao saldo (403); Base URL errado (404); conta inalcançável; ou outro erro da Infobip.
+- Resultados do teste: conectado (inclui 403: a chave é válida, só não lê o saldo); chave recusada (401); Base URL errado (404); conta inalcançável; ou outro erro da Infobip.
 - Permissões: em Configurações > Funções há a seção Infobip, com ver, criar, editar e excluir números (próprios e de outros).
 - O envio de SMS por campanha ainda não está disponível.
