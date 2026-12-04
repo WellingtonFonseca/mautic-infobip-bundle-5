@@ -72,9 +72,9 @@ class InfobipNumber extends FormEntity
 
     public function validate(ExecutionContextInterface $context): void
     {
-        $host = null !== $this->baseUrl ? parse_url($this->baseUrl) : false;
+        $parts = null !== $this->baseUrl ? parse_url($this->baseUrl) : false;
 
-        if ('' !== (string) $this->baseUrl && (!is_array($host) || 'https' !== ($host['scheme'] ?? '') || '' === ($host['host'] ?? '') || isset($host['user']) || isset($host['pass']))) {
+        if ('' !== (string) $this->baseUrl && (!is_array($parts) || 'https' !== ($parts['scheme'] ?? '') || '' === ($parts['host'] ?? '') || isset($parts['user']) || isset($parts['pass']))) {
             $context->buildViolation('mautic.infobip.number.error.base_url_invalid')->atPath('baseUrl')->addViolation();
         }
 

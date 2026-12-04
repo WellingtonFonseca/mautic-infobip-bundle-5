@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticInfobipBundle\Controller;
 
 use Mautic\CoreBundle\Controller\AbstractStandardFormController;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
