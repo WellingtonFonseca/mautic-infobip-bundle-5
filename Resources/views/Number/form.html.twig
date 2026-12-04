@@ -99,9 +99,18 @@
                     <div class="tab-content pa-md">
                         <div class="tab-pane fade in active bdr-w-0" id="infobip-number-container">
                             {{ form_row(form.name) }}
-                            {{ form_row(form.sender) }}
-                            {{ form_row(form.baseUrl) }}
-                            {{ form_row(form.plainApiKey) }}
+                            <div class="row">
+                                <div class="col-xs-6">{{ form_row(form.sender) }}</div>
+                                <div class="col-xs-6"><div class="alert alert-info">{{ 'mautic.infobip.number.sender.help'|trans }}</div></div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-6">{{ form_row(form.baseUrl) }}</div>
+                                <div class="col-xs-6"><div class="alert alert-info">{{ 'mautic.infobip.number.base_url.help'|trans }}</div></div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-6">{{ form_row(form.plainApiKey) }}</div>
+                                <div class="col-xs-6"><div class="alert alert-info">{{ (entity.id ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help')|trans }}</div></div>
+                            </div>
                             {% if entity.id %}
                                 <div class="form-group">
                                     {% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}

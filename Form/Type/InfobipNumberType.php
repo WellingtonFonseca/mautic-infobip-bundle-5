@@ -38,13 +38,13 @@ class InfobipNumberType extends AbstractType
         $builder->add('sender', TextType::class, [
             'label'      => 'mautic.infobip.number.sender',
             'label_attr' => ['class' => 'control-label'],
-            'attr'       => ['class' => 'form-control', 'tooltip' => 'mautic.infobip.number.sender.help'],
+            'attr'       => ['class' => 'form-control'],
         ]);
 
         $builder->add('baseUrl', TextType::class, [
             'label'      => 'mautic.infobip.number.base_url',
             'label_attr' => ['class' => 'control-label'],
-            'attr'       => ['class' => 'form-control', 'placeholder' => 'xxxxx.api.infobip.com', 'tooltip' => 'mautic.infobip.number.base_url.help'],
+            'attr'       => ['class' => 'form-control', 'placeholder' => 'xxxxx.api.infobip.com'],
         ]);
 
         $isSaved = ($options['data'] ?? null) instanceof InfobipNumber && null !== $options['data']->getId();
@@ -58,7 +58,6 @@ class InfobipNumberType extends AbstractType
                 'class'        => 'form-control',
                 'autocomplete' => 'new-password',
                 'placeholder'  => $isSaved ? '••••••••••••' : '',
-                'tooltip'      => $isSaved ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help',
             ],
         ]);
 
