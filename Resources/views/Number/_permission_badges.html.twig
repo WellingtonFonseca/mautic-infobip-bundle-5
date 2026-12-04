@@ -4,7 +4,7 @@
   data-infobip-perm: Assets/js/infobip-numbers.js recolors them after a test, with the texts in data-text-*.
 #}
 {% set size = size|default('sm') %}
-{% set icons = {'send': 'ri-send-plane-fill', 'reports': 'ri-mail-check-line', 'logs': 'ri-time-line', 'balance': 'infobip-dollar-glyph'} %}
+{% set icons = {'send': 'ri-send-plane-fill', 'reports': 'ri-mail-check-line', 'logs': 'ri-hourglass-line', 'balance': 'infobip-dollar-glyph'} %}
     {%- for name, icon in icons %}
         {%- set flag = number.permissionFlag(name) %}
         {%- set label = ('mautic.infobip.number.perm.badge.' ~ name)|trans %}
