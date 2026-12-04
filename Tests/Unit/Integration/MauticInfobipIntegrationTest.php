@@ -73,4 +73,20 @@ class MauticInfobipIntegrationTest extends TestCase
     {
         $this->assertInstanceOf(AbstractIntegration::class, $this->integration());
     }
+
+    public function testCustomNoteCarriesTheChangelogDays(): void
+    {
+        $note = $this->integration()->getFormNotes('custom');
+
+        $this->assertTrue($note['custom']);
+        $this->assertSame('@MauticInfobip/Integration/_notes.html.twig', $note['template']);
+        $this->assertSame(\MauticPlugin\MauticInfobipBundle\Service\Changelog::days(), $note['parameters']['days']);
+    }
+
+    public function testOtherSectionsKeepCoreNotes(): void
+    {
+        $note = $this->integration()->getFormNotes('authorization');
+
+        $this->assertArrayNotHasKey('custom', (array) $note);
+    }
 }
