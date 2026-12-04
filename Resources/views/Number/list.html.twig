@@ -108,11 +108,13 @@
                         </td>
                         <td class="col-infobip-status">
                             {% set statusText = (item.isPublished() ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
-                            <span class="mp-badge badge-icon badge-sm infobip-number-status {{ (item.isPublished() ? 'production' : 'failed')|badge_color }}"
-                                  data-state="{{ item.isPublished() ? 'published' : 'unpublished' }}"
-                                  data-text-published="{{ 'mautic.core.form.active'|trans }}" data-text-unpublished="{{ 'mautic.core.form.inactive'|trans }}"
-                                  title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
-                            <div class="d-flex gap-xs mt-xs">{{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': item, 'size': 'sm'}, with_context = false) }}</div>
+                            <div class="d-flex gap-xs ai-center">
+                                <span class="mp-badge badge-icon badge-sm infobip-number-status {{ (item.isPublished() ? 'production' : 'failed')|badge_color }}"
+                                      data-state="{{ item.isPublished() ? 'published' : 'unpublished' }}"
+                                      data-text-published="{{ 'mautic.core.form.active'|trans }}" data-text-unpublished="{{ 'mautic.core.form.inactive'|trans }}"
+                                      title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
+                                {{ include('@MauticInfobip/Number/_permission_badges.html.twig', {'number': item, 'size': 'sm'}, with_context = false) }}
+                            </div>
                         </td>
                         <td>
                             {{- include('@MauticCore/Helper/publishstatus_icon.html.twig', {
