@@ -117,11 +117,11 @@ class InfobipClient
             $has = $status >= 200 && $status < 300 || $status === $okStatus;
 
             if ($has) {
-                $passed[]      = 'mautic.infobip.number.perm.'.$name;
-                $flags[$name]  = true;
+                $passed[]     = 'mautic.infobip.number.perm.'.$name;
+                $flags[$name] = true;
             } elseif (403 === $status) {
                 $flags[$name] = false;
-                $failed[] = 'mautic.infobip.number.perm.'.$name.'.missing'.($optional ? '_optional' : '');
+                $failed[]     = 'mautic.infobip.number.perm.'.$name.'.missing'.($optional ? '_optional' : '');
             } else {
                 $failed[] = 'mautic.infobip.number.perm.'.$name.'.unverified';
             }

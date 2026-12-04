@@ -143,13 +143,22 @@ class NumberController extends AbstractStandardFormController
         }
 
         $trans  = fn (string $id): string => $this->translator->trans($id);
+        $badges = [];
+
+        foreach (InfobipNumber::PERMISSIONS as $name) {
+            $badges[$name] = match ($number->permissionFlag($name)) {
+                true    => 'green',
+                false   => 'red',
+                default => 'gray',
+            };
+        }
 
         return new JsonResponse([
             'ok'      => null === $result['error'] && [] === $result['failed'],
             'message' => null !== $result['error'] ? $trans($result['error']) : null,
             'passed'  => array_map($trans, $result['passed']),
             'failed'  => array_map($trans, $result['failed']),
-            'badges'  => null === $result['error'] ? array_map(fn (string $name): string => match ($number->permissionFlag($name)) { true => 'green', false => 'red', default => 'gray' }, array_combine(InfobipNumber::PERMISSIONS, InfobipNumber::PERMISSIONS)) : null,
+            'badges'  => null === $result['error'] ? $badges : null,
         ]);
     }
 
