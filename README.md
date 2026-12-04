@@ -1,10 +1,12 @@
 <p align="center"><img src="Assets/img/icon.png" alt="Infobip" height="160"></p>
 
-<h3 align="center">Infobip • 0.1.0</h3>
+<h3 align="center">Infobip • 0.2.0</h3>
 
 Mautic 5 plugin to use Infobip inside Mautic, for SMS only. This version is the
-empty base: it installs, shows in Settings > Plugins with its icon, and does
-nothing else yet. The SMS transport comes later.
+base: it installs, shows in Settings > Plugins with its icon and registers the
+Infobip integration. The SMS transport comes later.
+
+Documentation (pt-BR): https://wellingtonfonseca.github.io/mautic-infobip-bundle-5/
 
 Install: copy the folder to `plugins/MauticInfobipBundle`, then
 `php bin/console mautic:plugins:reload`.
