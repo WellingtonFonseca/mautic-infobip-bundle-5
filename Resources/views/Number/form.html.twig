@@ -33,7 +33,7 @@
    (the senders of messages obey them, so a changed permission needs a new "Test connection"). Assets/js/infobip-numbers.js recolors them after a test. #}
 {% block publishStatus %}
     {% if entity.id %}
-        {{ include('@MauticInfobip/Number/_badges.html.twig', {'number': entity, 'size': 'md'}, with_context = false) }}
+        {{ include('@MauticInfobip/Number/_badges.html.twig', {'number': entity, 'size': 'lg'}, with_context = false) }}
     {% endif %}
 {% endblock %}
 
