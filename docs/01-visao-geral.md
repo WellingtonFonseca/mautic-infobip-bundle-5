@@ -7,7 +7,7 @@ grupo: Visão geral
 ## 1. O que é o plugin {#o-que-e}
 
 - Plugin do Mautic 5 para usar a Infobip, só para SMS.
-- A versão atual (0.2.0) é a base: instala, aparece em Configurações > Plugins com o ícone e registra a integração Infobip.
+- A versão atual (0.3.0) instala, aparece em Configurações > Plugins com o ícone, registra a integração Infobip e traz a tela de números de SMS.
 - O envio de SMS pela API da Infobip ainda não está disponível; chega em uma versão futura.
 
 ## 2. Instalação {#instalacao}
@@ -15,3 +15,16 @@ grupo: Visão geral
 - Copie a pasta para `plugins/MauticInfobipBundle`.
 - Rode `php bin/console mautic:plugins:reload`.
 - Abra Configurações > Plugins e confirme que Infobip aparece na lista.
+
+## 3. Números de SMS (Infobip > Numbers) {#numeros}
+
+- No menu lateral, o item Infobip (com o logotipo da Infobip) abre Numbers: a lista dos números de SMS.
+- Cada número tem a própria conta: nome, remetente, Base URL e chave de API. Assim você usa várias contas da Infobip no mesmo Mautic.
+- O remetente é o nome (ou número) que aparece nas mensagens.
+- O Base URL é o endereço da conta, como aparece na página de API da Infobip (https://xxxxx.api.infobip.com). Precisa ser https, sem usuário e senha.
+- A chave de API é enviada no cabeçalho Authorization: App chave. Ela é guardada criptografada; o olho mostra a chave salva. Para trocar, digite outra; em branco, mantém a atual.
+- Na lista, a coluna Status ativa ou desativa o número.
+- Botão Test connection: faz uma consulta de leitura (o saldo da conta) com o Base URL e a chave salvos. Salve antes de testar uma mudança.
+- Resultados do teste: conectado; chave recusada (401); sem acesso ao saldo (403); Base URL errado (404); conta inalcançável; ou outro erro da Infobip.
+- Permissões: em Configurações > Funções há a seção Infobip, com ver, criar, editar e excluir números (próprios e de outros).
+- O envio de SMS por campanha ainda não está disponível.

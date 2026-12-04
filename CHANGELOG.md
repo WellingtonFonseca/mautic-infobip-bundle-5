@@ -6,4 +6,9 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.2.1 -->
 <!-- v0.3.0 -->
 - Nova aba "Change log" na tela do plugin, com as mudanças de cada dia
+- Novo menu Infobip, com o logotipo da Infobip, e a tela Infobip > Numbers: lista de números de SMS, cada um com seu próprio Base URL e sua chave de API (várias contas)
+- Cadastro de número com nome, remetente, Base URL e chave de API; a chave é guardada criptografada e há um olho para ver a chave salva
+- Botão "Test connection" que testa o Base URL e a chave com uma consulta de leitura (saldo da conta) e mostra o resultado
+- Coluna de status na lista, com botão para ativar ou desativar o número
+- Nova seção Infobip em Configurações > Funções, com permissões de ver, criar, editar e excluir números
 - Documentação do plugin publicada em GitHub Pages (guia em português com visão geral e instalação)
