@@ -34,10 +34,14 @@ class InfobipClient
             return ['ok' => false, 'status' => null, 'message' => 'mautic.infobip.number.test.incomplete'];
         }
 
+        // The saved Base URL may carry a path (e.g. the full SMS endpoint pasted from Infobip's docs): only scheme, host and port count.
+        $parts  = parse_url((string) $number->getBaseUrl());
+        $origin = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').(isset($parts['port']) ? ':'.$parts['port'] : '');
+
         try {
             $response = (new Client(['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))->request(
                 'GET',
-                rtrim((string) $number->getBaseUrl(), '/').self::TEST_PATH,
+                $origin.self::TEST_PATH,
                 ['headers' => ['Authorization' => 'App '.$key, 'Accept' => 'application/json']]
             );
         } catch (\Throwable) {

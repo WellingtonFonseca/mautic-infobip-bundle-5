@@ -49,8 +49,8 @@ class InfobipNumberModel extends FormModel
         $plain = (string) $entity->getPlainApiKey();
 
         if ('' !== $plain) {
+            // plainApiKey stays set (not a column): "Apply" re-renders the form from this entity and must still show the key.
             $entity->setApiKey($this->encryptionHelper->encrypt($plain));
-            $entity->setPlainApiKey(null);
         }
 
         parent::saveEntity($entity, $unlock);
