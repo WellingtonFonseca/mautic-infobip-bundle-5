@@ -68,3 +68,10 @@ a[data-infobip-status-action]:hover * {
     word-break: break-word;
     float: none;
 }
+
+/* The number details modal is core's shared modal, narrow by default: widened to the size of N8N Dispatch's template details modals (:has, so every
+   other use of the shared modal keeps its size). Twin of .modal-dialog:has(.n8ndispatch-details). */
+.modal-dialog:has(.infobip-details) {
+    width: 1100px;
+    max-width: 95vw;
+}
