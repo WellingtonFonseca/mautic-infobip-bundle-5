@@ -49,7 +49,17 @@
                 var list = document.createElement('ul');
                 items.forEach(function (item) {
                     var li = document.createElement('li');
-                    li.textContent = item;
+                    // `scope:name` in the text becomes an inline <pre>, to tell the key scopes apart from the sentence.
+                    item.split('`').forEach(function (part, index) {
+                        if (index % 2) {
+                            var pre = document.createElement('pre');
+                            pre.style.cssText = 'display:inline;padding:1px 4px;margin:0';
+                            pre.textContent = part;
+                            li.appendChild(pre);
+                        } else {
+                            li.appendChild(document.createTextNode(part));
+                        }
+                    });
                     list.appendChild(li);
                 });
                 box.appendChild(list);
