@@ -27,7 +27,7 @@ class MauticInfobipBundle extends PluginBundleBase
         }
 
         // 0.7.0: the table of an install that had it gets the column of the permissions the test saves.
-        if (null !== $installedSchema && $installedSchema->hasTable(InfobipNumber::TABLE_NAME) && !$installedSchema->getTable(InfobipNumber::TABLE_NAME)->hasColumn('permissions')) {
+        if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME)->hasColumn('permissions')) {
             $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME.' ADD permissions LONGTEXT DEFAULT NULL');
         }
     }

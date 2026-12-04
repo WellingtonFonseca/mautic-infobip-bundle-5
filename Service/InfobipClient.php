@@ -22,7 +22,8 @@ class InfobipClient
 
     /** Permission probes (Infobip scope => path); none consumes data or sends a message. */
     public const LOGS_PATH    = '/sms/3/logs?limit=1';
-    public const REPORTS_PATH = '/sms/1/reports?limit=0'; // limit=0: pulling reports consumes them. Never call /sms/1/inbox/reports.
+    // No separate reports probe: GET /sms/1/reports consumes the reports it returns (limit=0 is not proven to be ignored-safe),
+    // so the reports flag is read from the logs probe, which only reads. Never call /sms/1/reports or /sms/1/inbox/reports.
 
     public function __construct(private readonly InfobipNumberModel $model)
     {
@@ -99,7 +100,7 @@ class InfobipClient
         $probes = [
             ['send', 'POST', self::SEND_PATH, ['messages' => []], 400, false],
             ['logs', 'GET', self::LOGS_PATH, null, null, false],
-            ['reports', 'GET', self::REPORTS_PATH, null, null, false],
+            ['reports', 'GET', self::LOGS_PATH, null, null, false], // same read-only call as logs, see above
             ['balance', 'GET', self::TEST_PATH, null, null, true],
         ];
 

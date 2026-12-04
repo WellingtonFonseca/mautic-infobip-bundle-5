@@ -137,7 +137,8 @@ class NumberController extends AbstractStandardFormController
         $result = $this->client->checkPermissions($number);
         // The test is what enables or blocks the abilities of the number (InfobipNumber::isAllowed()): what it saw is saved.
         // A probe that could not verify keeps the saved value; a key refused or an unreachable Infobip changes nothing.
-        if (null === $result['error']) {
+        // Saving changes the number: it needs edit access; with view access only the result is returned unsaved.
+        if (null === $result['error'] && $this->security->hasEntityAccess('infobip:numbers:editown', 'infobip:numbers:editother', $number->getCreatedBy())) {
             $number->setPermissions($result['flags'] + $number->getPermissions());
             $this->getModel($this->getModelName())->getRepository()->saveEntity($number);
         }
