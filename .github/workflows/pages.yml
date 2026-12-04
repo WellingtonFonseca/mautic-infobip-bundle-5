@@ -1,4 +1,5 @@
 name: Docs (GitHub Pages)
+# Builds docs/ into the Pages site on push to main (paths below) or manual run.
 
 on:
   push:
