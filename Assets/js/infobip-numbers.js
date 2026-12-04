@@ -1,6 +1,6 @@
 /**
  * The "Test connection" button and the eye of the API key field of the Infobip numbers (edit page; Resources/views/Number/_test_button.html.twig).
- * Posts to the number's test url (NumberController::testAction) and writes the answer, in an alert, below the button.
+ * Posts to the number's test url (NumberController::testAction) and writes the answer, in a green alert (passed checks) and a red one (failed checks), below the button.
  * Delegated on the document: the list and the form are loaded by ajax, with no page load.
  */
 (function (window, document) {
@@ -37,15 +37,50 @@
 
         var result = document.getElementById('infobip-test-result');
 
-        function show(ok, text) {
-            result.className = 'alert ' + (ok ? 'alert-success' : 'alert-danger');
-            result.textContent = text;
+        function alertBox(type, text, items) {
+            var box = document.createElement('div');
+            box.className = 'alert alert-' + type;
+
+            if (text) {
+                box.appendChild(document.createTextNode(text));
+            }
+
+            if (items && items.length) {
+                var list = document.createElement('ul');
+                items.forEach(function (item) {
+                    var li = document.createElement('li');
+                    li.textContent = item;
+                    list.appendChild(li);
+                });
+                box.appendChild(list);
+            }
+
+            result.appendChild(box);
+        }
+
+        // One green alert with the checks that passed, below it one red alert with the ones that failed (empty list: no alert).
+        function show(data) {
+            result.className = '';
+            result.innerHTML = '';
+
+            if (data.message) {
+                alertBox('danger', data.message);
+            } else {
+                if (data.passed && data.passed.length) {
+                    alertBox('success', '', data.passed);
+                }
+                if (data.failed && data.failed.length) {
+                    alertBox('danger', '', data.failed);
+                }
+            }
+
             button.disabled = false;
         }
 
         button.disabled = true;
-        result.className = 'alert alert-info';
-        result.textContent = '…';
+        result.className = '';
+        result.innerHTML = '';
+        alertBox('info', '…');
 
         window.fetch(button.getAttribute('data-infobip-test'), {
             method: 'POST',
@@ -54,9 +89,9 @@
         }).then(function (response) {
             return response.json();
         }).then(function (data) {
-            show(!!data.ok, data.message || '');
+            show(data);
         }).catch(function () {
-            show(false, 'Error');
+            show({message: 'Error'});
         });
     });
 })(window, document);

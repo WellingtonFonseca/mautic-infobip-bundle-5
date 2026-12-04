@@ -20,6 +20,10 @@ class InfobipClient
     /** Infobip SMS API, send one text message. */
     public const SEND_PATH = '/sms/2/text/advanced';
 
+    /** Permission probes (Infobip scope => path); none consumes data or sends a message. */
+    public const LOGS_PATH    = '/sms/3/logs?limit=1';
+    public const REPORTS_PATH = '/sms/1/reports?limit=0'; // limit=0: pulling reports consumes them. Never call /sms/1/inbox/reports.
+
     public function __construct(private readonly InfobipNumberModel $model)
     {
     }
@@ -68,6 +72,80 @@ class InfobipClient
         };
 
         return ['ok' => false, 'status' => $status, 'message' => $message];
+    }
+
+    /**
+     * Checklist of what the key can do, with read-only probes (nothing is sent, nothing is consumed).
+     *
+     * @return array{error: ?string, passed: list<string>, failed: list<string>}
+     *
+     * `error` is a translation key when the check cannot go on (no key, unreachable, key refused); `passed` and `failed`
+     * are translation keys (mautic.infobip.number.perm.*). The key never appears in the result.
+     */
+    public function checkPermissions(InfobipNumber $number): array
+    {
+        $key = $this->model->decryptApiKey($number);
+
+        if ('' === $key || '' === (string) $number->getBaseUrl()) {
+            return ['error' => 'mautic.infobip.number.test.incomplete', 'passed' => [], 'failed' => []];
+        }
+
+        $origin = $this->origin($number);
+        $passed = [];
+        $failed = [];
+
+        // [name, method, path, body, status that means "has the scope", optional]
+        $probes = [
+            ['send', 'POST', self::SEND_PATH, ['messages' => []], 400, false],
+            ['logs', 'GET', self::LOGS_PATH, null, null, false],
+            ['reports', 'GET', self::REPORTS_PATH, null, null, false],
+            ['balance', 'GET', self::TEST_PATH, null, null, true],
+        ];
+
+        foreach ($probes as [$name, $method, $path, $body, $okStatus, $optional]) {
+            $status = $this->probe($origin, $key, $method, $path, $body);
+
+            if (null === $status) {
+                return ['error' => 'mautic.infobip.number.test.unreachable', 'passed' => $passed, 'failed' => $failed];
+            }
+
+            if (401 === $status) {
+                return ['error' => 'mautic.infobip.number.test.unauthorized', 'passed' => [], 'failed' => []];
+            }
+
+            $has = $status >= 200 && $status < 300 || $status === $okStatus;
+
+            if ($has) {
+                $passed[] = 'mautic.infobip.number.perm.'.$name;
+            } elseif (403 === $status) {
+                $failed[] = 'mautic.infobip.number.perm.'.$name.'.missing'.($optional ? '_optional' : '');
+            } else {
+                $failed[] = 'mautic.infobip.number.perm.'.$name.'.unverified';
+            }
+        }
+
+        return ['error' => null, 'passed' => $passed, 'failed' => $failed];
+    }
+
+    /**
+     * @return ?int HTTP status, null when Infobip could not be reached
+     */
+    private function probe(string $origin, string $key, string $method, string $path, ?array $body): ?int
+    {
+        $options = ['headers' => ['Authorization' => 'App '.$key, 'Accept' => 'application/json']];
+
+        if (null !== $body) {
+            $options['json'] = $body;
+        }
+
+        try {
+            return (new Client(['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))
+                ->request($method, $origin.$path, $options)
+                ->getStatusCode();
+        } catch (\Throwable) {
+            // The exception text can carry the URL: only the absence of a status goes out.
+            return null;
+        }
     }
 
     /**

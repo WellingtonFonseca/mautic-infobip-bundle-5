@@ -119,7 +119,7 @@ class NumberController extends AbstractStandardFormController
 
     /**
      * "Test connection": one read-only call to Infobip with this number's Base URL and key. Answers JSON
-     * {ok, status, message} with the message already translated; the key is never in it.
+     * {ok, message, passed[], failed[]} already translated (message = a single error that stops the check); the key is never in it.
      */
     public function testAction(Request $request, $objectId): JsonResponse
     {
@@ -133,10 +133,15 @@ class NumberController extends AbstractStandardFormController
             return new JsonResponse(['ok' => false, 'status' => null, 'message' => $this->translator->trans('mautic.core.accessdenied')], Response::HTTP_FORBIDDEN);
         }
 
-        $result            = $this->client->testConnection($number);
-        $result['message'] = $this->translator->trans($result['message'], ['%status%' => $result['status']]);
+        $result = $this->client->checkPermissions($number);
+        $trans  = fn (string $id): string => $this->translator->trans($id);
 
-        return new JsonResponse($result);
+        return new JsonResponse([
+            'ok'      => null === $result['error'] && [] === $result['failed'],
+            'message' => null !== $result['error'] ? $trans($result['error']) : null,
+            'passed'  => array_map($trans, $result['passed']),
+            'failed'  => array_map($trans, $result['failed']),
+        ]);
     }
 
     protected function getViewArguments(array $args, $action): array
