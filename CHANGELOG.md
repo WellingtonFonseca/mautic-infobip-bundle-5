@@ -3,6 +3,8 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-04
+<!-- v0.6.0 -->
+- O plugin agora envia SMS pelo Infobip usando a conta e o remetente do número escolhido (usado pelos templates de SMS do N8N Dispatch)
 <!-- v0.5.0 -->
 - Corrigido: ao clicar em Aplicar no cadastro de número, a chave de API não some mais do campo
 - Corrigido: o Test connection aceita Base URL com caminho (ex.: o endereço completo de SMS) e trata 403 como conectado, pois a chave é válida e só não lê o saldo
