@@ -1,0 +1,49 @@
+{#
+  Body of the read-only details modal of a number, opened from its name on the list (as N8nDispatch's SMS and HSM template details):
+  the same information as the edit page. The API key is only shown as saved, never its value.
+#}
+<div class="infobip-details">
+    {# The number's name as title and, below it, the same status badge of the list's Status column. #}
+    <div class="infobip-modal-head">
+        <h1 class="page-header-title infobip-modal-name">{{ entity.name }}</h1>
+        {% set statusText = (entity.isPublished ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
+        <span class="mp-badge badge-icon badge-lg infobip-number-status {{ (entity.isPublished ? 'production' : 'failed')|badge_color }}"
+              title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
+    </div>
+    <ul class="nav nav-tabs nav-tabs-contained">
+        <li class="active"><a href="#infobip-details-account" role="tab" data-toggle="tab">{{ 'mautic.infobip.number.tab.account'|trans }}</a></li>
+    </ul>
+    <div class="tab-content pa-md">
+        <div class="tab-pane fade in active bdr-w-0" id="infobip-details-account">
+            <div class="panel shd-none mb-0">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.core.name'|trans }}</span></td>
+                        <td>{{ entity.name }}</td>
+                    </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.sender'|trans }}</span></td>
+                        <td>{{ entity.sender }}</td>
+                    </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.base_url'|trans }}</span></td>
+                        <td>{{ entity.baseUrl }}</td>
+                    </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.api_key'|trans }}</span></td>
+                        <td>{% if entity.apiKey %}••••••••<span class="text-muted"> ({{ 'mautic.infobip.number.api_key.masked'|trans }})</span>{% endif %}</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {# The buttons go to the modal's footer (core copies a .bottom-form-buttons block there): Edit (who may edit) and Close, as the other details modals. #}
+    <div class="bottom-form-buttons">
+        {% if canEdit %}
+            <button type="button" id="infobip-number-details-edit" class="btn btn-primary" onclick="mQuery('#MauticSharedModal').modal('hide'); Mautic.loadContent('{{ path('mautic_infobip.number_action', {'objectAction': 'edit', 'objectId': entity.id})|e('js') }}');">{{ 'mautic.core.form.edit'|trans }}<i class="ri-edit-line"></i></button>
+        {% endif %}
+        <button type="button" id="infobip-number-details-close" class="btn btn-tertiary btn-cancel" data-dismiss="modal">{{ 'mautic.core.close'|trans }}<i class="ri-close-line"></i></button>
+    </div>
+</div>

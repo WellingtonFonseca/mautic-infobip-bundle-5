@@ -69,7 +69,6 @@
                         'text': 'mautic.infobip.number.base_url',
                         'class': 'col-infobipnumber-base-url',
                     }) }}
-                    <th scope="col">{{ 'mautic.infobip.number.api_key'|trans }}</th>
                     {{ include('@MauticCore/Helper/tableheader.html.twig', {
                         'sessionVar': 'infobip.number',
                         'orderBy': 'ib.id',
@@ -119,15 +118,12 @@
                                 'item': item,
                                 'model': 'infobip.number',
                             }) -}}
-                            {% if canEdit %}
-                                <a href="{{ path('mautic_infobip.number_action', {'objectAction': 'edit', 'objectId': item.getId()}) }}" data-toggle="ajax">{{ item.getName() }}</a>
-                            {% else %}
+                            <a href="{{ path('mautic_infobip.number_action', {'objectAction': 'details', 'objectId': item.getId()}) }}" data-toggle="ajaxmodal" data-target="#MauticSharedModal" data-header="{{ 'mautic.infobip.number.details.title'|trans }}">
                                 {{ item.getName() }}
-                            {% endif %}
+                            </a>
                         </td>
                         <td class="col-infobipnumber-sender">{{ item.getSender() }}</td>
                         <td class="col-infobipnumber-base-url">{{ item.getBaseUrl() }}</td>
-                        <td><span class="infobip-api-key-mask" title="{{ 'mautic.infobip.number.api_key.masked'|trans }}">••••••••</span></td>
                         <td class="visible-md visible-lg">{{ item.getId() }}</td>
                     </tr>
                 {% endfor %}

@@ -92,6 +92,32 @@ class NumberController extends AbstractStandardFormController
     }
 
     /**
+     * Read-only view of the number, the body of the modal opened (data-toggle="ajaxmodal") from its name on the list.
+     * The key is never shown, only that it is saved.
+     */
+    public function detailsAction(Request $request, $objectId): Response
+    {
+        $number = $this->getModel($this->getModelName())->getEntity($objectId);
+
+        if (null === $number || null === $number->getId()) {
+            return $this->notFound();
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
+            return $this->accessDenied();
+        }
+
+        return $this->delegateView([
+            'viewParameters'  => [
+                'entity'  => $number,
+                'canEdit' => $this->security->hasEntityAccess('infobip:numbers:editown', 'infobip:numbers:editother', $number->getCreatedBy()),
+            ],
+            'contentTemplate' => $this->getTemplateBase().'/details.html.twig',
+            'passthroughVars' => ['route' => false],
+        ]);
+    }
+
+    /**
      * "Test connection": one read-only call to Infobip with this number's Base URL and key. Answers JSON
      * {ok, status, message} with the message already translated; the key is never in it.
      */

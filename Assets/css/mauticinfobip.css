@@ -56,3 +56,15 @@ a[data-infobip-status-action="activate"]:hover {
 a[data-infobip-status-action]:hover * {
     color: inherit !important;
 }
+
+/* Header of the number details modal, the look of N8N Dispatch's template details modals (twin of .n8ndispatch-modal-head): the name as title, the
+   status badge below it. */
+.infobip-modal-head {
+    margin-bottom: 15px;
+}
+
+.infobip-modal-head .infobip-modal-name {
+    margin: 0 0 12px;
+    word-break: break-word;
+    float: none;
+}
