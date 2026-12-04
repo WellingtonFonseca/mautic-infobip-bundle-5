@@ -17,8 +17,12 @@ return function (ContainerConfigurator $configurator): void {
     $services->load('MauticPlugin\\MauticInfobipBundle\\', '../')
         ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticInfobipIntegration.php'])).'}');
 
+    // Entity repositories (CommonRepository is a ServiceEntityRepository) are services tagged for Doctrine, as in core bundles.
+    $services->load('MauticPlugin\\MauticInfobipBundle\\Entity\\', '../Entity/*Repository.php')
+        ->tag(Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\ServiceRepositoryCompilerPass::REPOSITORY_SERVICE_TAG);
+
     // The permission set is found by this tag (core does not autoconfigure it for plugins).
-    $services->get(MauticPlugin\MauticInfobipBundle\Security\Permissions\InfobipPermissions::class)
+    $services->set(MauticPlugin\MauticInfobipBundle\Security\Permissions\InfobipPermissions::class)
         ->tag('mautic.permissions');
 
     // Mautic's standard CRUD controller (Controller/NumberController.php) resolves its model by the 'mautic.<bundle>.model.<name>' id.

@@ -30,7 +30,7 @@
         window.fetch(button.getAttribute('data-infobip-test'), {
             method: 'POST',
             credentials: 'same-origin',
-            headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}
+            headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': window.mauticAjaxCsrf, 'Accept': 'application/json'}
         }).then(function (response) {
             return response.json();
         }).then(function (data) {

@@ -56,7 +56,7 @@ class InfobipNumber extends FormEntity
         $builder->setTable(self::TABLE_NAME)
             ->setCustomRepositoryClass(InfobipNumberRepository::class);
 
-        $builder->addIdColumns(); // id, name, description (+ FormEntity's columns)
+        $builder->addIdColumns('name', false); // id and name (+ FormEntity's columns)
         $builder->addNamedField('sender', 'string', 'sender');
         $builder->addNamedField('baseUrl', 'string', 'base_url');
         $builder->addNamedField('apiKey', 'text', 'api_key', true);
