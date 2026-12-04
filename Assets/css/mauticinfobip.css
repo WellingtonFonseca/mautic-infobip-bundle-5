@@ -42,3 +42,30 @@
 .infobip-test__result--error {
     color: var(--support-error, #c62828);
 }
+
+/* The numbers list, as N8N Dispatch's SMS and HSM lists (twin on purpose): the cells never wrap, so an open status badge widens its column and
+   the table scrolls, with no row changing height under the pointer. Core's own publish toggle icon stays in the row (the badge and the
+   "Activate/Deactivate" menu item click it, number-status-toggle.js) but is hidden. */
+#infobipNumberTable td {
+    white-space: nowrap;
+}
+
+#infobipNumberTable i[class*="-publish-icon"] {
+    display: none !important;
+}
+
+a[data-infobip-status-action]:hover {
+    color: var(--text-inverse) !important;
+}
+
+a[data-infobip-status-action="deactivate"]:hover {
+    background-color: var(--support-error) !important;
+}
+
+a[data-infobip-status-action="activate"]:hover {
+    background-color: var(--support-success) !important;
+}
+
+a[data-infobip-status-action]:hover * {
+    color: inherit !important;
+}

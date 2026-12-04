@@ -47,6 +47,9 @@
                             'delete': permissions['infobip:numbers:deleteown'] or permissions['infobip:numbers:deleteother'],
                         },
                     }) }}
+                    <th class="col-infobip-status pa-0" scope="col">
+                        <span class="btn btn-ghost btn-block jc-space-between" style="pointer-events: none; color: inherit;"><span class="fw-b">{{ 'mautic.infobip.number.status.column'|trans }}</span></span>
+                    </th>
                     {{ include('@MauticCore/Helper/tableheader.html.twig', {
                         'sessionVar': 'infobip.number',
                         'orderBy': 'ib.name',
@@ -88,10 +91,29 @@
                                     'clone': permissions['infobip:numbers:create'],
                                     'delete': securityHasEntityAccess(permissions['infobip:numbers:deleteown'], permissions['infobip:numbers:deleteother'], item.getCreatedBy()),
                                 },
+                                'customButtons': canEdit ? [{
+                                    'attr': {
+                                        'data-toggle': 'infobip-status',
+                                        'data-infobip-status-action': item.isPublished() ? 'deactivate' : 'activate',
+                                        'data-text-activate': 'mautic.infobip.number.status.activate'|trans,
+                                        'data-text-deactivate': 'mautic.infobip.number.status.deactivate'|trans,
+                                        'href': 'javascript:void(0);',
+                                    },
+                                    'btnText': (item.isPublished() ? 'mautic.infobip.number.status.deactivate' : 'mautic.infobip.number.status.activate')|trans,
+                                    'iconClass': item.isPublished() ? 'ri-close-circle-line' : 'ri-checkbox-circle-line',
+                                    'priority': 300,
+                                }] : [],
                                 'routeBase': 'infobip.number',
                                 'langVar': 'infobip.number',
                                 'translationBase': 'mautic.infobip.number',
                             }) -}}
+                        </td>
+                        <td class="col-infobip-status">
+                            {% set statusText = (item.isPublished() ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
+                            <span class="mp-badge badge-icon badge-sm infobip-number-status {{ (item.isPublished() ? 'production' : 'failed')|badge_color }}"
+                                  data-state="{{ item.isPublished() ? 'published' : 'unpublished' }}"
+                                  data-text-published="{{ 'mautic.core.form.active'|trans }}" data-text-unpublished="{{ 'mautic.core.form.inactive'|trans }}"
+                                  title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
                         </td>
                         <td>
                             {{- include('@MauticCore/Helper/publishstatus_icon.html.twig', {
