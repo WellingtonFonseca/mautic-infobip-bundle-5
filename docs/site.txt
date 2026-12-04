@@ -1,0 +1,5 @@
+titulo: Infobip: guia do plugin
+marca: Infobip
+submarca: Plugin do Mautic · pt-BR
+subtitulo: https://github.com/WellingtonFonseca/mautic-infobip-bundle-5
+rodape: Fonte: plugin mautic-infobip-bundle-5 (Config/config.php). Os exemplos, ids, nomes e credenciais são fictícios.
