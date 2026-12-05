@@ -2,6 +2,11 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-05
+<!-- v0.10.0 -->
+- Descadastro por resposta de SMS (LGPD): se o contato responder com uma palavra como SAIR, PARAR, STOP, CANCELAR ou DESCADASTRAR, ele é marcado como Não contatar (SMS) automaticamente
+- No cadastro do número há o campo Palavras de descadastro (digite e tecle Enter; em branco usa a lista padrão); nos detalhes aparece a URL das respostas, que deve ser colada na Infobip em número > encaminhamento de SMS recebidos
+
 ## 2026-12-04
 <!-- v0.7.0 -->
 <!-- v0.8.0 -->

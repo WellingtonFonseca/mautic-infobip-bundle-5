@@ -28,3 +28,10 @@ grupo: Visão geral
 - Resultados do teste: conectado (inclui 403: a chave é válida, só não lê o saldo); chave recusada (401); Base URL errado (404); conta inalcançável; ou outro erro da Infobip.
 - Permissões: em Configurações > Funções há a seção Infobip, com ver, criar, editar e excluir números (próprios e de outros).
 - O envio de SMS por campanha ainda não está disponível.
+
+## 4. Descadastro por resposta de SMS {#descadastro}
+
+- Se o contato responder o SMS só com uma palavra de descadastro (a resposta inteira, sem diferenciar maiúsculas e acentos), ele é marcado como Não contatar no canal SMS.
+- Palavras padrão: SAIR, PARAR, STOP, CANCELAR, DESCADASTRAR. No cadastro do número, o campo Palavras de descadastro troca a lista (digite a palavra e tecle Enter; em branco usa a padrão).
+- Na Infobip, abra o número > encaminhamento (SMS recebidos) e cole a URL das respostas, mostrada nos detalhes do número. É o mesmo segredo da URL dos relatórios: não compartilhe.
+- O contato é achado pelo celular (campo mobile), com ou sem +55, espaços e traços.
