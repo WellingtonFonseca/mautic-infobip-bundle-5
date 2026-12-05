@@ -34,16 +34,18 @@ class InboundController extends AbstractController
         }
 
         // Always 200 after the token: Infobip sends the same reply again on any other answer.
-        try {
-            $payload = json_decode($request->getContent(), true);
+        $payload = json_decode($request->getContent(), true);
 
-            foreach (is_array($payload) && is_array($payload['results'] ?? null) ? $payload['results'] : [] as $result) {
-                if (is_array($result)) {
-                    $this->optOut->handle($number, $result);
-                }
+        foreach (is_array($payload) && is_array($payload['results'] ?? null) ? $payload['results'] : [] as $result) {
+            if (!is_array($result)) {
+                continue;
             }
-        } catch (\Throwable $e) {
-            $this->logger->error('Infobip inbound webhook error: '.$e->getMessage(), ['exception' => $e]);
+
+            try {
+                $this->optOut->handle($number, $result);
+            } catch (\Throwable $e) {
+                $this->logger->error('Infobip inbound webhook error: '.$e->getMessage(), ['exception' => $e]);
+            }
         }
 
         return new JsonResponse(null, 200);
