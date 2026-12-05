@@ -1,11 +1,7 @@
 {#
-  Body of the details modal opened from the SMS sends table: everything the log recorded of the send, the message text and the status history.
+  Body of the details modal opened from the SMS sends table: everything the log recorded of the send, the message text and the status history. Tabs only (no title or status badge above them); the status is a row of the first tab.
 #}
 <div class="infobip-details">
-    <div class="infobip-modal-head">
-        <h1 class="page-header-title infobip-modal-name">{{ send.contactName }}</h1>
-        <div class="mt-md d-flex gap-xs">{{ include('@MauticInfobip/Send/_status.html.twig', {'status': send.status}, with_context = false) }}</div>
-    </div>
     <ul class="nav nav-tabs nav-tabs-contained">
         <li class="active"><a href="#infobip-send-details-info" role="tab" data-toggle="tab">{{ 'mautic.infobip.send.tab.info'|trans }}</a></li>
         <li><a href="#infobip-send-details-history" role="tab" data-toggle="tab">{{ 'mautic.infobip.send.tab.history'|trans }}</a></li>
