@@ -1,0 +1,61 @@
+{#
+  Body of the details modal opened from the SMS sends table: everything the log recorded of the send, the message text and the status history.
+#}
+<div class="infobip-details">
+    <div class="infobip-modal-head">
+        <h1 class="page-header-title infobip-modal-name">{{ send.contactName }}</h1>
+        <div class="mt-md d-flex gap-xs">{{ include('@MauticInfobip/Send/_status.html.twig', {'status': send.status}, with_context = false) }}</div>
+    </div>
+    <ul class="nav nav-tabs nav-tabs-contained">
+        <li class="active"><a href="#infobip-send-details-info" role="tab" data-toggle="tab">{{ 'mautic.infobip.send.tab.info'|trans }}</a></li>
+        <li><a href="#infobip-send-details-history" role="tab" data-toggle="tab">{{ 'mautic.infobip.send.tab.history'|trans }}</a></li>
+    </ul>
+    <div class="tab-content pa-md">
+        <div class="tab-pane fade in active bdr-w-0" id="infobip-send-details-info">
+            <div class="panel shd-none mb-0">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                    <tr><td width="25%"><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.date'|trans }}</span></td><td>{{ send.date }}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.contact'|trans }}</span></td><td><a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': send.contactId}) }}" target="_blank" rel="noopener">{{ send.contactName }}</a></td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.phone'|trans }}</span></td><td>{{ send.phone ?: '-' }}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.campaign'|trans }}</span></td><td><a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': send.campaignId}) }}" target="_blank" rel="noopener">{{ send.campaignName }}</a></td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.template'|trans }}</span></td><td>{{ send.templateName }}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.number'|trans }}</span></td><td>{{ send.numberName }}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.status'|trans }}</span></td><td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': send.status}, with_context = false) }}</td></tr>
+                    {% if send.error %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.error'|trans }}</span></td><td>{{ send.error }}</td></tr>
+                    {% endif %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.message'|trans }}</span></td><td style="white-space: pre-wrap;">{{ send.text ?: '-' }}</td></tr>
+                    {% set report = send.metadata.infobip_report|default({}) %}
+                    {% if send.metadata.infobip.messageId|default('') %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.message_id'|trans }}</span></td><td>{{ send.metadata.infobip.messageId }}</td></tr>
+                    {% endif %}
+                    {% if report.status|default('') %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.report_status'|trans }}</span></td><td>{{ report.status }}{% if report.state|default('') %} ({{ report.state }}){% endif %}</td></tr>
+                    {% endif %}
+                    {% if report.error|default('') %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.report_error'|trans }}</span></td><td>{{ report.error }}{% if report.description|default('') %} - {{ report.description }}{% endif %}</td></tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="tab-pane fade bdr-w-0" id="infobip-send-details-history">
+            <div class="panel shd-none mb-0">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                    {% for entry in send.history %}
+                        <tr>
+                            <td width="25%">{{ entry.date ?: '-' }}</td>
+                            <td width="25%">{{ include('@MauticInfobip/Send/_status.html.twig', {'status': entry.status}, with_context = false) }}</td>
+                            <td>{{ entry.note }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td>-</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

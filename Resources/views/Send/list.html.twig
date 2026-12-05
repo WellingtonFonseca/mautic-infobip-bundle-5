@@ -1,0 +1,179 @@
+{#
+  SMS sends table: the messages the "Send SMS (Infobip)" campaign action made, newest first (rows are arrays, see Service/SendListReader.php).
+  Same shell as the n8n-dispatch Dispatches table (filter bar as a GET form, rows with an options menu that opens the details modal).
+#}
+{% set isIndex = 'index' == tmpl ? true : false %}
+{% set tmpl = 'list' %}
+{% extends isIndex ? '@MauticCore/Default/content.html.twig' : '@MauticCore/Default/raw_output.html.twig' %}
+
+{% block mauticContent %}infobipsend{% endblock %}
+
+{% block headerTitle %}{{ 'mautic.infobip.send.header.index'|trans }}{% endblock %}
+
+{% block content %}
+    {% if isIndex %}
+    <div id="page-list-wrapper" class="panel panel-default">
+        <form method="get" action="{{ path('mautic_infobip.send_index') }}" class="infobip-send-filters" style="padding: 15px 15px 0;">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-search">{{ 'mautic.infobip.send.filter.search'|trans }}</label>
+                        <input type="text" id="send-filter-search" name="search" value="{{ filters.search|default('') }}" class="form-control" placeholder="{{ 'mautic.infobip.send.filter.search.placeholder'|trans }}" autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-campaign">{{ 'mautic.infobip.send.filter.campaign'|trans }}</label>
+                        <select id="send-filter-campaign" name="campaign" class="form-control">
+                            <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
+                            {% for id, name in options.campaigns %}
+                                <option value="{{ id }}"{{ filters.campaign is defined and filters.campaign == id ? ' selected' : '' }}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-status">{{ 'mautic.infobip.send.filter.status'|trans }}</label>
+                        <select id="send-filter-status" name="status" class="form-control">
+                            <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
+                            {% for status in statuses %}
+                                <option value="{{ status }}"{{ filters.status is defined and filters.status == status ? ' selected' : '' }}>{{ ('mautic.infobip.send.status.' ~ status)|trans }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-template">{{ 'mautic.infobip.send.filter.template'|trans }}</label>
+                        <select id="send-filter-template" name="template" class="form-control">
+                            <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
+                            {% for id, name in options.templates %}
+                                <option value="{{ id }}"{{ filters.template is defined and filters.template == id ? ' selected' : '' }}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-number">{{ 'mautic.infobip.send.filter.number'|trans }}</label>
+                        <select id="send-filter-number" name="number" class="form-control">
+                            <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
+                            {% for id, name in options.numbers %}
+                                <option value="{{ id }}"{{ filters.number is defined and filters.number == id ? ' selected' : '' }}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-from">{{ 'mautic.infobip.send.filter.from'|trans }}</label>
+                        <input type="date" id="send-filter-from" name="from" value="{{ filters.from|default('') }}" class="form-control">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="send-filter-to">{{ 'mautic.infobip.send.filter.to'|trans }}</label>
+                        <input type="date" id="send-filter-to" name="to" value="{{ filters.to|default('') }}" class="form-control">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary"><i class="ri-filter-line"></i> {{ 'mautic.infobip.send.filter.apply'|trans }}</button>
+                {% if hasFilters %}
+                    <a href="{{ path('mautic_infobip.send_index') }}" class="btn btn-ghost">{{ 'mautic.infobip.send.filter.clear'|trans }}</a>
+                {% endif %}
+            </div>
+        </form>
+        {% if capped %}
+            <div class="alert alert-warning" style="margin: 0 15px 10px;">{{ 'mautic.infobip.send.filter.capped'|trans({'%limit%': scanLimit}) }}</div>
+        {% endif %}
+        <div class="page-list">
+            {{ block('listContent') }}
+        </div>
+    </div>
+    {% else %}
+        {{ block('listContent') }}
+    {% endif %}
+{% endblock %}
+
+{% block listContent %}
+    {% if items is defined and items is not empty %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="infobipSendTable">
+                <thead>
+                <tr>
+                    <th class="col-actions"></th>
+                    {% for column in ['date', 'contact', 'phone', 'campaign', 'template', 'number', 'status', 'error'] %}
+                        {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                            'text': 'mautic.infobip.send.column.' ~ column,
+                            'class': 'col-infobipsend-' ~ column,
+                        }) }}
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <div class="ml-xs">
+                                    {% include '@MauticCore/Helper/button.html.twig' with {
+                                        buttons: [
+                                            {
+                                                label: 'mautic.core.options',
+                                                size: 'sm',
+                                                variant: 'ghost',
+                                                icon: 'ri-more-2-line',
+                                                icon_only: true,
+                                                spin: false,
+                                                attributes: {
+                                                    'data-toggle': 'dropdown',
+                                                    'type': 'button'
+                                                }
+                                            }
+                                        ]
+                                    } %}
+                                    <ul class="pull-left page-list-actions dropdown-menu" role="menu">
+                                        <li>
+                                            <a href="{{ path('mautic_infobip.send_details', {'id': item.id}) }}" data-toggle="ajaxmodal" data-target="#MauticSharedModal" data-header="{{ 'mautic.infobip.send.details.title'|trans }}">
+                                                <i class="ri-information-line"></i> {{ 'mautic.infobip.send.action.details'|trans }}
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ item.date }}</td>
+                        <td><a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.contactId}) }}" target="_blank" rel="noopener">{{ item.contactName }}</a></td>
+                        <td>{{ item.phone ?: '-' }}</td>
+                        <td><a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': item.campaignId}) }}" target="_blank" rel="noopener">{{ item.campaignName }}</a></td>
+                        <td>
+                            {% if item.templateId %}
+                                <a href="{{ path('mautic_infobip.smstemplate_action', {'objectAction': 'edit', 'objectId': item.templateId}) }}" target="_blank" rel="noopener">{{ item.templateName }}</a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td>{{ item.numberName }}</td>
+                        <td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': item.status}, with_context = false) }}</td>
+                        <td>{{ item.error ?: '-' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-footer">
+            {{- include('@MauticCore/Helper/pagination.html.twig', {
+                'totalItems': totalItems,
+                'page': page,
+                'limit': limit,
+                'baseUrl': path('mautic_infobip.send_index'),
+                'queryString': queryString,
+                'sessionVar': 'infobip.send',
+            }) -}}
+        </div>
+    {% else %}
+        {{ include('@MauticCore/Helper/noresults.html.twig') }}
+    {% endif %}
+{% endblock %}

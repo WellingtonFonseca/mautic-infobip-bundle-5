@@ -1,0 +1,3 @@
+{# The status badge of a send. Needs: status (sent|delivered|failed|pending|not_sent). Colors by meaning (Service/BadgeColor.php). #}
+{% set meaning = {'sent': 'info', 'delivered': 'success', 'failed': 'failed', 'pending': 'pending', 'not_sent': 'neutral'}[status]|default('neutral') %}
+<span class="mp-badge {{ meaning|badge_color }}">{{ ('mautic.infobip.send.status.' ~ status)|trans }}</span>
