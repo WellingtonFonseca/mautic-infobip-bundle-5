@@ -1,0 +1,174 @@
+{% extends '@MauticCore/Default/content.html.twig' %}
+
+{% block mauticContent %}infobipsmstemplate{% endblock %}
+
+{% block indexButton %}
+    {% set target = 'mautic.infobip.smstemplate.header.index'|trans %}
+    {% include '@MauticCore/Helper/button.html.twig' with {
+        buttons: [
+            {
+                label: 'mautic.core.close_back'|trans({'%target%': target, '%alvo%': target}),
+                size: 'xs',
+                variant: 'tertiary',
+                icon: 'ri-arrow-left-line',
+                href: path('mautic_infobip.smstemplate_index'),
+                attributes: {
+                    'data-toggle': 'ajax',
+                    'class': 'btn-back mb-lg'
+                }
+            }
+        ]
+    } %}
+{% endblock %}
+
+{% block headerTitle %}
+    {% if entity.id %}
+        {{ 'mautic.infobip.smstemplate.menu.edit'|trans({'%name%': entity.name}) }}
+    {% else %}
+        {{ 'mautic.infobip.smstemplate.menu.new'|trans }}
+    {% endif %}
+{% endblock %}
+
+{# Clone/Delete inside an options dropdown, as the numbers form and N8nDispatch's template forms (page_actions would keep one button outside the dropdown). #}
+{% block actions %}
+    {% if entity.id %}
+        {{ buttonReset(
+            constant('Mautic\\CoreBundle\\Twig\\Helper\\ButtonHelper::LOCATION_PAGE_ACTIONS'),
+            constant('Mautic\\CoreBundle\\Twig\\Helper\\ButtonHelper::TYPE_DROPDOWN'),
+            entity
+        ) }}
+
+        {% if permissions['infobip:smstemplates:create'] %}
+            {{ buttonAdd({
+                attr: {
+                    'href'        : path('mautic_infobip.smstemplate_action', {'objectAction': 'clone', 'objectId': entity.getId()}),
+                    'data-toggle' : 'ajax',
+                },
+                iconClass : 'ri-file-copy-line',
+                btnText   : 'mautic.core.form.clone'|trans,
+                priority  : 200,
+            }) }}
+        {% endif %}
+
+        {% if securityHasEntityAccess(permissions['infobip:smstemplates:deleteown'], permissions['infobip:smstemplates:deleteother'], entity.getCreatedBy()) %}
+            {{ buttonAdd({
+                confirm: {
+                    btnClass      : false,
+                    message       : 'mautic.infobip.smstemplate.form.confirmdelete'|trans({'%name%': entity.getName() ~ ' (' ~ entity.getId() ~ ')'}),
+                    confirmAction : path('mautic_infobip.smstemplate_action', {'objectAction': 'delete', 'objectId': entity.getId()}),
+                    template      : 'delete',
+                },
+                priority: -1,
+            }) }}
+        {% endif %}
+
+        <div class="std-toolbar infobip-smstemplate-actions ml-xs">
+            {% include '@MauticCore/Helper/button.html.twig' with {
+                buttons: [
+                    {
+                        variant    : 'primary',
+                        icon_only  : true,
+                        icon       : 'ri-arrow-down-s-line',
+                        label      : 'mautic.core.options',
+                        attributes : {
+                            'class'         : 'dropdown-toggle',
+                            'data-toggle'   : 'dropdown',
+                            'aria-expanded' : 'false',
+                        },
+                    },
+                ],
+            } %}
+            <ul class="dropdown-menu dropdown-menu-right" role="menu">
+                {{ buttonsRender()|raw }}
+            </ul>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {{ form_start(form) }}
+    <div class="box-layout">
+        <div class="col-md-9 height-auto bdr-r">
+            <div class="row">
+                <div class="col-xs-12">
+                    <ul class="nav nav-tabs nav-tabs-contained">
+                        <li class="active">
+                            <a href="#infobip-sms-template-container" role="tab" data-toggle="tab">{{ 'mautic.infobip.smstemplate.tab.template'|trans }}</a>
+                        </li>
+                        {% if entity.id %}
+                            <li>
+                                <a href="#infobip-sms-campaigns-container" role="tab" data-toggle="tab">{{ 'mautic.infobip.smstemplate.tab.campaigns'|trans }}</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                    <div class="tab-content pa-md">
+                        <div class="tab-pane fade in active bdr-w-0" id="infobip-sms-template-container">
+                            {{ form_row(form.name) }}
+                            {{ form_row(form.description) }}
+                            <div class="row">
+                                <div class="col-xs-4">{{ form_row(form.infobipNumberId) }}</div>
+                                <div class="col-xs-8"><div class="alert alert-info">{{ 'mautic.infobip.smstemplate.number.help'|trans }}</div></div>
+                            </div>
+                            {# Read by Assets/js/sms-template.js: the contact fields and the labels of the variable rows. #}
+                            <div class="hidden" id="infobip-sms-config"
+                                 data-fields="{{ (contactFields ?? {})|json_encode|e('html_attr') }}"
+                                 data-label-static="{{ 'mautic.infobip.smstemplate.variable.static'|trans }}"
+                                 data-label-field="{{ 'mautic.infobip.smstemplate.variable.field'|trans }}"
+                                 data-label-pick="{{ 'mautic.infobip.smstemplate.variable.pick'|trans }}"></div>
+                            {# The .row wrapper matters: sms-template.js inserts the variable rows right after the textarea's closest .row. #}
+                            <div class="row">
+                                <div class="form-group col-xs-12{{ form.text.vars.errors|length ? ' has-error' : '' }}">
+                                    {{ form_label(form.text) }}
+                                    <p class="help-block">{{ 'mautic.infobip.smstemplate.text.help'|trans }}</p>
+                                    {{ form_widget(form.text) }}
+                                    {{ form_errors(form.text) }}
+                                </div>
+                            </div>
+                            {{ form_widget(form.variablesJson) }}
+                        </div>
+                        {% if entity.id %}
+                            <div class="tab-pane fade bdr-w-0" id="infobip-sms-campaigns-container">
+                                {% if campaignUsages is defined and campaignUsages is not empty %}
+                                    <table class="table table-condensed">
+                                        <thead>
+                                        <tr>
+                                            <th>{{ 'mautic.infobip.smstemplate.usages.campaign'|trans }}</th>
+                                            <th>{{ 'mautic.infobip.smstemplate.usages.step'|trans }}</th>
+                                            <th>{{ 'mautic.infobip.campaign.sms.status'|trans }}</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for usage in campaignUsages %}
+                                            <tr>
+                                                <td>
+                                                    <a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': usage.campaignId}) }}" data-toggle="ajax">{{ usage.campaignName }}</a>
+                                                    {% if not usage.campaignPublished %}
+                                                        <span class="label label-default">{{ 'mautic.infobip.smstemplate.usages.unpublished'|trans }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ usage.eventName }}</td>
+                                                <td>
+                                                    {% set status = usage.status in ['test', 'production', 'paused'] ? usage.status : 'test' %}
+                                                    <span class="mp-badge {{ status|badge_color }}">{{ ('mautic.infobip.campaign.sms.status.' ~ status)|trans }}</span>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                {% else %}
+                                    <p class="text-muted">{{ 'mautic.infobip.smstemplate.usages.none'|trans }}</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 height-auto">
+            <div class="pr-lg pl-lg pt-md pb-md">
+                {{ form_row(form.isPublished) }}
+            </div>
+        </div>
+    </div>
+    {{ form_end(form) }}
+{% endblock %}

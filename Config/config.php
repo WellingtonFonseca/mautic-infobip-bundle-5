@@ -7,7 +7,7 @@ use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 return [
     'name'         => 'Infobip',
     'description'  => 'Infobip for Mautic: SMS through the Infobip API.',
-    'version'      => '0.10.0',
+    'version'      => '0.11.0',
     'author'       => 'Wellington Fonseca',
     'routes'       => [
         'main' => [
@@ -18,6 +18,14 @@ return [
             'mautic_infobip.number_action' => [
                 'path'       => '/infobip/numbers/{objectAction}/{objectId}',
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\NumberController::executeAction',
+            ],
+            'mautic_infobip.smstemplate_index' => [
+                'path'       => '/infobip/sms-templates/{page}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\SmsTemplateController::indexAction',
+            ],
+            'mautic_infobip.smstemplate_action' => [
+                'path'       => '/infobip/sms-templates/{objectAction}/{objectId}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\SmsTemplateController::executeAction',
             ],
         ],
         // Infobip posts the delivery report of each message here; the secret token of the number is the login.
@@ -43,7 +51,7 @@ return [
                 'id'        => 'mautic_infobip_root',
                 'iconClass' => 'infobip-logo-icon',
                 // The submenu's permission: core drops a submenu whose parent is hidden and shows it at the top of the menu
-                'access'    => ['infobip:numbers:viewown', 'infobip:numbers:viewother'],
+                'access'    => ['infobip:numbers:viewown', 'infobip:numbers:viewother', 'infobip:smstemplates:viewown', 'infobip:smstemplates:viewother'],
                 'priority'  => 34,
             ],
             'mautic.infobip.number.menu.index' => [
@@ -51,6 +59,12 @@ return [
                 'access'   => ['infobip:numbers:viewown', 'infobip:numbers:viewother'],
                 'parent'   => 'mautic.infobip.menu.root',
                 'priority' => 10,
+            ],
+            'mautic.infobip.smstemplate.menu.index' => [
+                'route'    => 'mautic_infobip.smstemplate_index',
+                'access'   => ['infobip:smstemplates:viewown', 'infobip:smstemplates:viewother'],
+                'parent'   => 'mautic.infobip.menu.root',
+                'priority' => 5,
             ],
         ],
     ],

@@ -9,7 +9,7 @@ use Mautic\CoreBundle\Security\Permissions\AbstractPermissions;
 use Symfony\Component\Form\FormBuilderInterface;
 
 /**
- * The plugin's permission set (Settings > Roles > Infobip): view/create/edit/delete/full on the numbers, own and other, like core's.
+ * The plugin's permission set (Settings > Roles > Infobip): view/create/edit/delete/full on the numbers and on the SMS templates, own and other, like core's.
  */
 class InfobipPermissions extends AbstractPermissions
 {
@@ -18,6 +18,7 @@ class InfobipPermissions extends AbstractPermissions
         parent::__construct($coreParametersHelper->all());
 
         $this->addExtendedPermissions('numbers');
+        $this->addExtendedPermissions('smstemplates');
     }
 
     public function getName(): string
@@ -28,5 +29,6 @@ class InfobipPermissions extends AbstractPermissions
     public function buildForm(FormBuilderInterface &$builder, array $options, array $data): void
     {
         $this->addExtendedFormFields('infobip', 'numbers', $builder, $data);
+        $this->addExtendedFormFields('infobip', 'smstemplates', $builder, $data);
     }
 }

@@ -14,6 +14,13 @@ final class InfobipEvents
      */
     public const SMS_REPORT = 'mautic.infobip.sms_report';
 
+    /**
+     * Batch event of the "Enviar SMS (Infobip)" campaign action (EventListener/CampaignSubscriber registers it).
+     *
+     * @var string
+     */
+    public const ON_CAMPAIGN_TRIGGER_SMS_SEND = 'mautic.infobip.on_campaign_trigger_sms_send';
+
     private function __construct()
     {
     }

@@ -31,6 +31,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
         $numbersJsRelativePath = 'Assets/js/infobip-numbers.js';
         $statusJsRelativePath  = 'Assets/js/number-status-toggle.js';
         $chipsJsRelativePath   = 'Assets/js/optout-chips.js';
+        $smsJsRelativePath     = 'Assets/js/sms-template.js';
         $cssRelativePath       = 'Assets/css/mauticinfobip.css';
 
         $customContentEvent->addContent(
@@ -38,6 +39,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
             .'<script src="/plugins/MauticInfobipBundle/'.$numbersJsRelativePath.'?v='.$this->assetVersion($numbersJsRelativePath).'"></script>'
             .'<script src="/plugins/MauticInfobipBundle/'.$statusJsRelativePath.'?v='.$this->assetVersion($statusJsRelativePath).'"></script>'
             .'<script src="/plugins/MauticInfobipBundle/'.$chipsJsRelativePath.'?v='.$this->assetVersion($chipsJsRelativePath).'"></script>'
+            .'<script src="/plugins/MauticInfobipBundle/'.$smsJsRelativePath.'?v='.$this->assetVersion($smsJsRelativePath).'"></script>'
             .'<link rel="stylesheet" href="/plugins/MauticInfobipBundle/'.$cssRelativePath.'?v='.$this->assetVersion($cssRelativePath).'">'
         );
     }

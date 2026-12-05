@@ -1,0 +1,70 @@
+{#
+  Body of the read-only details modal of an SMS template, opened from its name on the list (as the numbers' and N8nDispatch's details modals):
+  the same information as the edit page, with no form.
+#}
+<div class="infobip-details">
+    <div class="infobip-modal-head">
+        <h1 class="page-header-title infobip-modal-name">{{ entity.name }}</h1>
+    </div>
+    <ul class="nav nav-tabs nav-tabs-contained">
+        <li class="active"><a href="#infobip-sms-details-template" role="tab" data-toggle="tab">{{ 'mautic.infobip.smstemplate.tab.template'|trans }}</a></li>
+        <li><a href="#infobip-sms-details-campaigns" role="tab" data-toggle="tab">{{ 'mautic.infobip.smstemplate.tab.campaigns'|trans }}</a></li>
+    </ul>
+    <div class="tab-content pa-md">
+        <div class="tab-pane fade in active bdr-w-0" id="infobip-sms-details-template">
+            <div class="panel shd-none mb-0">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.core.name'|trans }}</span></td>
+                        <td>{{ entity.name }}</td>
+                    </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.core.description'|trans }}</span></td>
+                        <td>{{ entity.description }}</td>
+                    </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.smstemplate.number.label'|trans }}</span></td>
+                        <td>{{ numberName ?? '' }}</td>
+                    </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.smstemplate.text'|trans }}</span></td>
+                        <td style="white-space: pre-wrap;">{{ entity.text }}</td>
+                    </tr>
+                    {% for name, entry in variables %}
+                        <tr>
+                            <td width="20%"><span class="fw-b textTitle">{{ '{{' ~ name ~ '}}' }}</span></td>
+                            <td>{% if entry.source|default('static') == 'field' %}{{ 'mautic.infobip.smstemplate.variable.field'|trans }}: {{ entry.field|default('') }}{% else %}{{ 'mautic.infobip.smstemplate.variable.static'|trans }}: {{ entry.value|default('') }}{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="tab-pane fade bdr-w-0" id="infobip-sms-details-campaigns">
+            {% if campaignUsages is not empty %}
+                <table class="table table-condensed">
+                    <thead>
+                    <tr>
+                        <th>{{ 'mautic.infobip.smstemplate.usages.campaign'|trans }}</th>
+                        <th>{{ 'mautic.infobip.smstemplate.usages.step'|trans }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for usage in campaignUsages %}
+                        <tr><td>{{ usage.campaignName }}</td><td>{{ usage.eventName }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="text-muted">{{ 'mautic.infobip.smstemplate.usages.none'|trans }}</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="bottom-form-buttons">
+        {% if canEdit %}
+            <button type="button" id="infobip-smstemplate-details-edit" class="btn btn-primary" onclick="mQuery('#MauticSharedModal').modal('hide'); Mautic.loadContent('{{ path('mautic_infobip.smstemplate_action', {'objectAction': 'edit', 'objectId': entity.id})|e('js') }}');">{{ 'mautic.core.form.edit'|trans }}<i class="ri-edit-line"></i></button>
+        {% endif %}
+        <button type="button" id="infobip-smstemplate-details-close" class="btn btn-tertiary btn-cancel" data-dismiss="modal">{{ 'mautic.core.close'|trans }}<i class="ri-close-line"></i></button>
+    </div>
+</div>

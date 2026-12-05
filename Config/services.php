@@ -27,4 +27,6 @@ return function (ContainerConfigurator $configurator): void {
 
     // Mautic's standard CRUD controller (Controller/NumberController.php) resolves its model by the 'mautic.<bundle>.model.<name>' id.
     $services->alias('mautic.infobip.model.number', MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel::class);
+
+    $services->alias('mautic.infobip.model.smstemplate', MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel::class);
 };

@@ -1,0 +1,147 @@
+{#
+  Own list view of the SMS templates (as the numbers list and N8nDispatch's SMS list) (core's Standard list probes getCategory, which these entities have not).
+#}
+{% set isIndex = 'index' == tmpl ? true : false %}
+{% set tmpl = 'list' %}
+{% extends isIndex ? '@MauticCore/Default/content.html.twig' : '@MauticCore/Default/raw_output.html.twig' %}
+
+{% block mauticContent %}infobipsmstemplate{% endblock %}
+
+{% block headerTitle %}{{ 'mautic.infobip.smstemplate.header.index'|trans }}{% endblock %}
+
+{% block content %}
+    {% if isIndex %}
+    <div id="page-list-wrapper" class="panel panel-default">
+        {{- include('@MauticCore/Helper/list_toolbar.html.twig', {
+            'searchValue': searchValue,
+            'action': currentRoute,
+            'list_actions': include('@MauticCore/Helper/toolbar_page_actions.html.twig', {
+                'templateButtons': {
+                    'new': permissions['infobip:smstemplates:create'],
+                },
+                'routeBase': 'infobip.smstemplate',
+                'langVar': 'infobip.smstemplate',
+            })
+        }) -}}
+        <div class="page-list">
+            {{ block('listContent') }}
+        </div>
+    </div>
+    {% else %}
+        {{ block('listContent') }}
+    {% endif %}
+{% endblock %}
+
+{% block listContent %}
+    {% if items is defined and items is not empty %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="infobipSmsTemplateTable">
+                <thead>
+                <tr>
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'checkall': 'true',
+                        'target': '#infobipSmsTemplateTable',
+                        'langVar': 'infobip.smstemplate',
+                        'routeBase': 'infobip.smstemplate',
+                        'templateButtons': {
+                            'delete': permissions['infobip:smstemplates:deleteown'] or permissions['infobip:smstemplates:deleteother'],
+                        },
+                    }) }}
+                    <th class="col-infobip-status pa-0" scope="col">
+                        <span class="btn btn-ghost btn-block jc-space-between" style="pointer-events: none; color: inherit;"><span class="fw-b">{{ 'mautic.infobip.smstemplate.status.column'|trans }}</span></span>
+                    </th>
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.smstemplate',
+                        'orderBy': 'ist.name',
+                        'text': 'mautic.core.name',
+                        'class': 'col-infobipsmstemplate-name',
+                        'default': true,
+                    }) }}
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.smstemplate',
+                        'orderBy': 'ist.infobipNumberId',
+                        'text': 'mautic.infobip.smstemplate.number.label',
+                        'class': 'col-infobipsmstemplate-number',
+                    }) }}
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.smstemplate',
+                        'orderBy': 'ist.text',
+                        'text': 'mautic.infobip.smstemplate.text',
+                        'class': 'col-infobipsmstemplate-text',
+                    }) }}
+                    {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                        'sessionVar': 'infobip.smstemplate',
+                        'orderBy': 'ist.id',
+                        'text': 'mautic.core.id',
+                        'class': 'visible-md visible-lg col-infobipsmstemplate-id',
+                    }) }}
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    {% set canEdit = securityHasEntityAccess(permissions['infobip:smstemplates:editown'], permissions['infobip:smstemplates:editother'], item.getCreatedBy()) %}
+                    <tr>
+                        <td>
+                            {{- include('@MauticCore/Helper/list_actions.html.twig', {
+                                'item': item,
+                                'templateButtons': {
+                                    'edit': canEdit,
+                                    'clone': permissions['infobip:smstemplates:create'],
+                                    'delete': securityHasEntityAccess(permissions['infobip:smstemplates:deleteown'], permissions['infobip:smstemplates:deleteother'], item.getCreatedBy()),
+                                },
+                                'customButtons': canEdit ? [{
+                                    'attr': {
+                                        'data-toggle': 'infobip-status',
+                                        'data-infobip-status-action': item.isPublished() ? 'deactivate' : 'activate',
+                                        'data-text-activate': 'mautic.infobip.smstemplate.status.activate'|trans,
+                                        'data-text-deactivate': 'mautic.infobip.smstemplate.status.deactivate'|trans,
+                                        'href': 'javascript:void(0);',
+                                    },
+                                    'btnText': (item.isPublished() ? 'mautic.infobip.smstemplate.status.deactivate' : 'mautic.infobip.smstemplate.status.activate')|trans,
+                                    'iconClass': item.isPublished() ? 'ri-close-circle-line' : 'ri-checkbox-circle-line',
+                                    'priority': 300,
+                                }] : [],
+                                'routeBase': 'infobip.smstemplate',
+                                'langVar': 'infobip.smstemplate',
+                                'translationBase': 'mautic.infobip.smstemplate',
+                            }) -}}
+                        </td>
+                        <td class="col-infobip-status">
+                            {% set statusText = (item.isPublished() ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
+                            <div class="d-flex gap-xs ai-center">
+                                <span class="mp-badge badge-icon badge-sm infobip-number-status {{ (item.isPublished() ? 'production' : 'failed')|badge_color }}"
+                                      data-state="{{ item.isPublished() ? 'published' : 'unpublished' }}"
+                                      data-text-published="{{ 'mautic.core.form.active'|trans }}" data-text-unpublished="{{ 'mautic.core.form.inactive'|trans }}"
+                                      title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
+                            </div>
+                        </td>
+                        <td>
+                            {{- include('@MauticCore/Helper/publishstatus_icon.html.twig', {
+                                'item': item,
+                                'model': 'infobip.smstemplate',
+                            }) -}}
+                            <a href="{{ path('mautic_infobip.smstemplate_action', {'objectAction': 'details', 'objectId': item.getId()}) }}" data-toggle="ajaxmodal" data-target="#MauticSharedModal" data-header="{{ 'mautic.infobip.smstemplate.details.title'|trans }}">
+                                {{ item.getName() }}
+                            </a>
+                        </td>
+                        <td class="col-infobipsmstemplate-number">{{ numberNames[item.getInfobipNumberId()] ?? '' }}</td>
+                        <td class="col-infobipsmstemplate-text">{{ item.getText()|slice(0, 80) }}{{ item.getText()|length > 80 ? '…' : '' }}</td>
+                        <td class="visible-md visible-lg">{{ item.getId() }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-footer">
+            {{- include('@MauticCore/Helper/pagination.html.twig', {
+                'totalItems': totalItems,
+                'page': page,
+                'limit': limit,
+                'baseUrl': path('mautic_infobip.smstemplate_index'),
+                'sessionVar': 'infobip.smstemplate',
+            }) -}}
+        </div>
+    {% else %}
+        {{ include('@MauticCore/Helper/noresults.html.twig') }}
+    {% endif %}
+{% endblock %}

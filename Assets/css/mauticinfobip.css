@@ -26,18 +26,21 @@
 }
 
 /* Edit page of a number: the options dropdown goes to the far right, past Save/Apply/Cancel (as .n8ndispatch-template-actions). */
-.infobip-number-actions {
+.infobip-number-actions,
+.infobip-smstemplate-actions {
     order: 1;
 }
 
 /* The numbers list, as N8N Dispatch's SMS and HSM lists (twin on purpose): the cells never wrap, so an open status badge widens its column and
    the table scrolls, with no row changing height under the pointer. Core's own publish toggle icon stays in the row (the badge and the
    "Activate/Deactivate" menu item click it, number-status-toggle.js) but is hidden. */
-#infobipNumberTable td {
+#infobipNumberTable td,
+#infobipSmsTemplateTable td {
     white-space: nowrap;
 }
 
-#infobipNumberTable i[class*="-publish-icon"] {
+#infobipNumberTable i[class*="-publish-icon"],
+#infobipSmsTemplateTable i[class*="-publish-icon"] {
     display: none !important;
 }
 
@@ -84,4 +87,18 @@ a[data-infobip-status-action]:hover * {
     font-weight: 700;
     font-size: 1.15em;
     line-height: 1;
+}
+
+/* Variable rows of the SMS template form (sms-template.js): one per {{n}} of the text, below the text field. */
+.infobip-variable-row {
+    margin-bottom: 8px;
+}
+
+.infobip-variable-row .infobip-variable-name {
+    padding-top: 7px;
+    font-weight: 700;
+}
+
+.infobip-sms-alert {
+    margin-top: 8px;
 }

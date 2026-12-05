@@ -5,7 +5,7 @@
 (function (root) {
     'use strict';
 
-    var ROWS = '#infobipNumberTable tbody tr';
+    var ROWS = '#infobipNumberTable tbody tr, #infobipSmsTemplateTable tbody tr';
     var BADGE = '.infobip-number-status';
     var ITEM = 'a[data-infobip-status-action]';
 
@@ -55,7 +55,7 @@
         if (icon) { icon.className = action === 'activate' ? 'ri-checkbox-circle-line' : 'ri-close-circle-line'; }
     }
 
-    /** Brings the badge and the menu item of every row of the two lists to the state of its core icon. */
+    /** Brings the badge and the menu item of every row of the lists to the state of its core icon. */
     function sync(doc) {
         var rows = doc.querySelectorAll(ROWS);
         for (var k = 0; k < rows.length; k++) {

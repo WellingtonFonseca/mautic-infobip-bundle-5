@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Factory\MauticFactory;
 use Mautic\PluginBundle\Bundle\PluginBundleBase;
 use Mautic\PluginBundle\Entity\Plugin;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 
 class MauticInfobipBundle extends PluginBundleBase
 {
@@ -22,8 +23,8 @@ class MauticInfobipBundle extends PluginBundleBase
     {
         if (!empty($metadata[InfobipNumber::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME))) {
             self::installPluginSchema([$metadata[InfobipNumber::class]], $factory);
-
-            return;
+            // The table was just created with every column of this version: the steps below are for the older ones.
+            $installedSchema = null;
         }
 
         // 0.7.0: the table of an install that had it gets the column of the permissions the test saves.
@@ -45,6 +46,11 @@ class MauticInfobipBundle extends PluginBundleBase
         // 0.10.0: the opt-out words of the SMS replies.
         if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME)->hasColumn('opt_out_keywords')) {
             $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME.' ADD opt_out_keywords LONGTEXT DEFAULT NULL');
+        }
+
+        // 0.11.0: the table of the SMS templates, for an install that had the plugin before it.
+        if (!empty($metadata[InfobipSmsTemplate::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsTemplate::TABLE_NAME))) {
+            self::installPluginSchema([$metadata[InfobipSmsTemplate::class]], $factory);
         }
     }
 }
