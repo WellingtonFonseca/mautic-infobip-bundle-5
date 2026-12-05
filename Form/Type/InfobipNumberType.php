@@ -64,7 +64,6 @@ class InfobipNumberType extends AbstractType
             'attr'       => [
                 'class'    => 'form-control',
                 'rows'     => 2,
-                'tooltip'  => 'mautic.infobip.number.optout_keywords.help',
             ],
         ]);
 
