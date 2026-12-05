@@ -3,6 +3,10 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-05
+<!-- v0.11.0 -->
+- Nova tela Infobip > Templates SMS: cadastre templates de SMS próprios da Infobip, com o número (Router) que envia e texto com variáveis {{1}}, {{2}}... e a origem de cada uma (texto fixo ou campo do contato)
+- Na tela do template, a aba Campanhas mostra quais campanhas o usam; também há ativar/desativar na lista e a permissão Templates SMS em Configurações > Funções
+- Nova ação de campanha Enviar SMS (Infobip), com status Teste (só registra o que seria enviado), Produção (envia pelo número do template) ou Pausado; contatos Não contatar ou sem celular não recebem, e o relatório da Infobip atualiza o status do envio
 <!-- v0.10.0 -->
 - Descadastro por resposta de SMS (LGPD): se o contato responder com uma palavra como SAIR, PARAR, STOP, CANCELAR ou DESCADASTRAR, ele é marcado como Não contatar (SMS) automaticamente
 - No cadastro do número há o campo Palavras de descadastro (digite e tecle Enter; em branco usa a lista padrão); nos detalhes aparece a URL das respostas, que deve ser colada na Infobip em número > encaminhamento de SMS recebidos
