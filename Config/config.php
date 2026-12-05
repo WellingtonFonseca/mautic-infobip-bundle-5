@@ -7,7 +7,7 @@ use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 return [
     'name'         => 'Infobip',
     'description'  => 'Infobip for Mautic: SMS through the Infobip API.',
-    'version'      => '0.9.0',
+    'version'      => '0.10.0',
     'author'       => 'Wellington Fonseca',
     'routes'       => [
         'main' => [
@@ -25,6 +25,13 @@ return [
             'mautic_infobip.sms_report' => [
                 'path'         => '/infobip/report/{numberId}/{token}',
                 'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\ReportController::reportAction',
+                'methods'      => ['POST'],
+                'requirements' => ['numberId' => '\\d+'],
+            ],
+            // Infobip forwards the SMS replies of the contacts here; same token, answers 403 on a wrong one.
+            'mautic_infobip.sms_inbound' => [
+                'path'         => '/infobip/inbound/{numberId}/{token}',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\InboundController::inboundAction',
                 'methods'      => ['POST'],
                 'requirements' => ['numberId' => '\\d+'],
             ],

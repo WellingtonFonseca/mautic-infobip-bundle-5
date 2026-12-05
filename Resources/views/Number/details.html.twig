@@ -32,6 +32,16 @@
                         <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.api_key'|trans }}</span></td>
                         <td>{% if entity.apiKey %}••••••••<span class="text-muted"> ({{ 'mautic.infobip.number.api_key.masked'|trans }})</span>{% endif %}</td>
                     </tr>
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.optout_keywords'|trans }}</span></td>
+                        <td>{{ entity.optOutKeywords }}</td>
+                    </tr>
+                    {% if entity.reportToken %}
+                    <tr>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.inbound_url'|trans }}</span></td>
+                        <td><code id="infobip-inbound-url" style="user-select:all;word-break:break-all">{{ url('mautic_infobip.sms_inbound', {'numberId': entity.id, 'token': entity.reportToken}) }}</code><br><span class="text-muted">{{ 'mautic.infobip.number.inbound_url.help'|trans }}</span></td>
+                    </tr>
+                    {% endif %}
                     </tbody>
                 </table>
             </div>

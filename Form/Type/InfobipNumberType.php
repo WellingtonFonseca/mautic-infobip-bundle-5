@@ -10,6 +10,7 @@ use Mautic\CoreBundle\Form\Type\FormButtonsType;
 use Mautic\CoreBundle\Form\Type\YesNoButtonGroupType;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -53,6 +54,17 @@ class InfobipNumberType extends AbstractType
             'attr'       => [
                 'class'        => 'form-control',
                 'autocomplete' => 'new-password',
+            ],
+        ]);
+
+        $builder->add('optOutKeywords', TextareaType::class, [
+            'label'      => 'mautic.infobip.number.optout_keywords',
+            'label_attr' => ['class' => 'control-label'],
+            'required'   => false,
+            'attr'       => [
+                'class'    => 'form-control',
+                'rows'     => 2,
+                'tooltip'  => 'mautic.infobip.number.optout_keywords.help',
             ],
         ]);
 

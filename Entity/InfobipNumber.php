@@ -42,6 +42,11 @@ class InfobipNumber extends FormEntity
     /** Secret in the URL Infobip posts the delivery reports of this number to (the route has no login); 32 hex chars. */
     private ?string $reportToken = null;
 
+    /** Words (comma list) that, as the whole text of a reply, unsubscribe the contact; null = the default list. */
+    private ?string $optOutKeywords = null;
+
+    public const DEFAULT_OPT_OUT_KEYWORDS = 'SAIR, PARAR, STOP, CANCELAR, DESCADASTRAR';
+
     /** The abilities the test checks; the senders of messages read them before calling Infobip. */
     public const PERMISSIONS = ['send', 'reports', 'logs', 'balance'];
 
@@ -71,6 +76,7 @@ class InfobipNumber extends FormEntity
         $builder->addNamedField('apiKey', 'text', 'api_key', true);
         $builder->addNamedField('permissions', 'text', 'permissions', true);
         $builder->addNamedField('reportToken', 'string', 'report_token', true);
+        $builder->addNamedField('optOutKeywords', 'text', 'opt_out_keywords', true);
     }
 
     public static function loadValidatorMetadata(ClassMetadata $metadata): void
@@ -205,6 +211,21 @@ class InfobipNumber extends FormEntity
         if ('' === (string) $this->reportToken) {
             $this->reportToken = bin2hex(random_bytes(16));
         }
+
+        return $this;
+    }
+
+    /** The saved list, or the default one when blank. */
+    public function getOptOutKeywords(): string
+    {
+        return '' !== trim((string) $this->optOutKeywords) ? (string) $this->optOutKeywords : self::DEFAULT_OPT_OUT_KEYWORDS;
+    }
+
+    public function setOptOutKeywords(?string $optOutKeywords): self
+    {
+        $optOutKeywords = '' === trim((string) $optOutKeywords) ? null : trim((string) $optOutKeywords);
+        $this->isChanged('optOutKeywords', $optOutKeywords);
+        $this->optOutKeywords = $optOutKeywords;
 
         return $this;
     }

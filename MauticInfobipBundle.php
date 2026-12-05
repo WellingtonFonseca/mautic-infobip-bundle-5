@@ -41,5 +41,10 @@ class MauticInfobipBundle extends PluginBundleBase
                 $connection->executeStatement('UPDATE '.$table.' SET report_token = ? WHERE id = ?', [bin2hex(random_bytes(16)), $id]);
             }
         }
+
+        // 0.10.0: the opt-out words of the SMS replies.
+        if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME)->hasColumn('opt_out_keywords')) {
+            $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipNumber::TABLE_NAME.' ADD opt_out_keywords LONGTEXT DEFAULT NULL');
+        }
     }
 }

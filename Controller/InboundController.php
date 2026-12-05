@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\Controller;
+
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
+use MauticPlugin\MauticInfobipBundle\Service\InboundOptOut;
+use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Public webhook of the SMS replies (Infobip: number > forwarding). No login: the secret token of the number in the URL
+ * is the key, the same one of the report URL. A reply that is an opt-out word marks the contact Do Not Contact (sms).
+ */
+class InboundController extends AbstractController
+{
+    public function __construct(
+        private readonly InfobipNumberModel $model,
+        private readonly InboundOptOut $optOut,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    public function inboundAction(Request $request, string $numberId, string $token): JsonResponse
+    {
+        $number = $this->model->getRepository()->find((int) $numberId);
+
+        if (!$number instanceof InfobipNumber || '' === (string) $number->getReportToken() || !hash_equals((string) $number->getReportToken(), $token)) {
+            return new JsonResponse(null, 403);
+        }
+
+        // Always 200 after the token: Infobip sends the same reply again on any other answer.
+        try {
+            $payload = json_decode($request->getContent(), true);
+
+            foreach (is_array($payload) && is_array($payload['results'] ?? null) ? $payload['results'] : [] as $result) {
+                if (is_array($result)) {
+                    $this->optOut->handle($number, $result);
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->logger->error('Infobip inbound webhook error: '.$e->getMessage(), ['exception' => $e]);
+        }
+
+        return new JsonResponse(null, 200);
+    }
+}
