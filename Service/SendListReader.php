@@ -39,8 +39,7 @@ class SendListReader
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly \Symfony\Contracts\Translation\TranslatorInterface $translator,
-        private readonly \Mautic\CoreBundle\Helper\CoreParametersHelper $params,
+        private readonly \Symfony\Contracts\Translation\TranslatorInterface $translator
     ) {
     }
 
@@ -330,7 +329,8 @@ class SendListReader
             return $utc;
         }
 
-        return $helper->toLocalString((string) ($this->params->get('date_format_full') ?: 'Y-m-d H:i'));
+        // dd/mm/yyyy hh:mm in Portuguese, like the dates of the other Mautic screens in this system; ISO elsewhere.
+        return $helper->toLocalString(str_starts_with($this->translator->getLocale(), 'pt') ? 'd/m/Y H:i' : 'Y-m-d H:i');
     }
 
     private function templateOfProperties(string $properties): ?int
