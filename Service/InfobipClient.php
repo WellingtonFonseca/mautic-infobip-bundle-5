@@ -23,6 +23,9 @@ class InfobipClient
     public const SEND_PATH = '/sms/2/text/advanced';
 
     /** Permission probes (Infobip scope => path); none consumes data or sends a message. */
+    /** Message ids per logs call: 25 ids of 36 characters stay far below the 2048 characters Infobip accepts in the query. */
+    public const LOGS_MAX_IDS = 25;
+
     public const LOGS_PATH    = '/sms/3/logs?limit=1';
     // No separate reports probe: GET /sms/1/reports consumes the reports it returns (limit=0 is not proven to be ignored-safe),
     // so the reports flag is read from the logs probe, which only reads. Never call /sms/1/reports or /sms/1/inbox/reports.
@@ -216,6 +219,49 @@ class InfobipClient
             'response'  => mb_substr($raw, 0, 2000),
             'code'      => !$ok && '' !== (string) ($first['status']['name'] ?? '') ? (string) $first['status']['name'] : null,
         ];
+    }
+
+    /**
+     * Reads the delivery status of messages of the last 48 hours: GET /sms/3/logs filtered by messageId (read-only, nothing is
+     * consumed; scope sms:manage or sms:logs:read). Never call /sms/1/reports: it hands each report out once and would steal
+     * it from the webhook. Never throws; the key never appears in the result.
+     *
+     * @param list<string> $messageIds at most LOGS_MAX_IDS (the URL of the call is limited)
+     *
+     * @return array{ok: bool, status: ?int, results: list<array<string, mixed>>}
+     *
+     * `status` is the HTTP status (403 = the key lacks the logs scope), null when Infobip could not be reached.
+     */
+    public function fetchLogs(InfobipNumber $number, array $messageIds): array
+    {
+        $key = $this->model->decryptApiKey($number);
+
+        if ('' === $key || '' === (string) $number->getBaseUrl() || [] === $messageIds) {
+            return ['ok' => false, 'status' => null, 'results' => []];
+        }
+
+        try {
+            $response = (new Client(['timeout' => 20, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))->request(
+                'GET',
+                $this->origin($number).'/sms/3/logs',
+                [
+                    'headers' => ['Authorization' => 'App '.$key, 'Accept' => 'application/json'],
+                    'query'   => ['messageId' => implode(',', $messageIds), 'limit' => 1000],
+                ]
+            );
+        } catch (\Throwable) {
+            // The exception text can carry the URL: only the absence of a status goes out.
+            return ['ok' => false, 'status' => null, 'results' => []];
+        }
+
+        $status = $response->getStatusCode();
+        $data   = json_decode((string) $response->getBody(), true);
+
+        if ($status < 200 || $status >= 300 || !is_array($data)) {
+            return ['ok' => false, 'status' => $status, 'results' => []];
+        }
+
+        return ['ok' => true, 'status' => $status, 'results' => array_values(array_filter((array) ($data['results'] ?? []), 'is_array'))];
     }
 
     /**
