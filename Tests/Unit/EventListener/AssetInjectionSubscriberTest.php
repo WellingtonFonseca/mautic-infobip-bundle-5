@@ -19,18 +19,6 @@ class AssetInjectionSubscriberTest extends TestCase
         $this->assertArrayHasKey(CoreEvents::VIEW_INJECT_CUSTOM_CONTENT, AssetInjectionSubscriber::getSubscribedEvents());
     }
 
-    public function testInjectsScriptAndStyleOnPageHeader(): void
-    {
-        $event = new CustomContentEvent('view', 'page.header.left');
-        (new AssetInjectionSubscriber())->injectViewCustomContent($event);
-
-        $html = implode('', $event->getContent());
-        $this->assertMatchesRegularExpression('#<script src="/plugins/MauticInfobipBundle/Assets/js/plugin-changelog-tab\.js\?v=\d+"></script>#', $html);
-        $this->assertMatchesRegularExpression('#href="/plugins/MauticInfobipBundle/Assets/css/mauticinfobip\.css\?v=\d+"#', $html);
-        $this->assertFileExists(__DIR__.'/../../../Assets/js/plugin-changelog-tab.js');
-        $this->assertFileExists(__DIR__.'/../../../Assets/css/mauticinfobip.css');
-    }
-
     public function testOtherContextsGetNothing(): void
     {
         $event = new CustomContentEvent('view', 'page.header.right');

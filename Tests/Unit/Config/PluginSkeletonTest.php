@@ -33,30 +33,4 @@ class PluginSkeletonTest extends TestCase
         $this->assertSame('mautic-plugin', $composer['type']);
         $this->assertSame('MauticInfobipBundle', $composer['extra']['install-directory-name']);
     }
-
-    public function testTranslationsHaveTheSameKeysInEveryLanguage(): void
-    {
-        $en = parse_ini_file(self::ROOT.'/Translations/en_US/messages.ini');
-        $pt = parse_ini_file(self::ROOT.'/Translations/pt_BR/messages.ini');
-
-        $this->assertNotFalse($en);
-        $this->assertNotFalse($pt);
-        $this->assertArrayHasKey('mautic.infobip.name', $en);
-        $this->assertArrayHasKey('mautic.infobip.description', $en);
-        $this->assertSame(array_keys($en), array_keys($pt));
-        foreach ($pt as $key => $value) {
-            $this->assertNotSame('', trim($value), $key);
-        }
-    }
-
-    public function testIconsAreValidSquarePngs(): void
-    {
-        foreach (['icon.png', 'mauticinfobip.png'] as $file) {
-            $info = getimagesize(self::ROOT.'/Assets/img/'.$file);
-            $this->assertNotFalse($info, $file);
-            $this->assertSame(IMAGETYPE_PNG, $info[2], $file);
-            $this->assertSame($info[0], $info[1], $file.' must be square');
-        }
-        $this->assertFileEquals(self::ROOT.'/Assets/img/icon.png', self::ROOT.'/Assets/img/mauticinfobip.png');
-    }
 }

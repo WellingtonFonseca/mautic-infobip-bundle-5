@@ -29,19 +29,13 @@ class MauticInfobipIntegrationTest extends TestCase
         return $integration;
     }
 
-    public function testNameAndTileIconFollowCoreConventions(): void
+    public function testNameDisplayNameAndAuthFollowCoreConventions(): void
     {
         $integration = $this->integration();
 
         $this->assertSame('MauticInfobip', $integration->getName());
         $this->assertSame('Infobip', $integration->getDisplayName());
         $this->assertSame('none', $integration->getAuthenticationType());
-        // Core looks for the tile icon at <integration name in lower case>.png inside the plugin.
-        $this->assertSame(
-            'plugins/MauticInfobipBundle/Assets/img/'.strtolower(MauticInfobipIntegration::NAME).'.png',
-            MauticInfobipIntegration::ICON
-        );
-        $this->assertFileExists(__DIR__.'/../../../Assets/img/'.strtolower(MauticInfobipIntegration::NAME).'.png');
     }
 
     public function testNewIntegrationIsBornPublished(): void

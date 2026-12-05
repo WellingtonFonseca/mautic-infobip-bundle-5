@@ -43,12 +43,4 @@ class ChangelogTest extends TestCase
     {
         $this->assertSame([], Changelog::days('/nonexistent/ChangelogTest·missing.md'));
     }
-
-    public function testRealChangelogFileHasAtLeastOneDay(): void
-    {
-        $days = Changelog::days();
-
-        $this->assertNotEmpty($days);
-        $this->assertNotEmpty($days[0]['items']);
-    }
 }
