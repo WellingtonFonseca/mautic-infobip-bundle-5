@@ -1,0 +1,52 @@
+{#
+  "Test HSM" of the saved number (edit page): the button opens this modal (static: only the X and "Close" close it). Phone + the fixed
+  message (readonly, copyable); "Send" posts to the url (NumberController::sendTestAction) and Assets/js/infobip-numbers.js writes
+  the answer into #infobip-sendtest-result, below the body. Needs: number.
+#}
+{% include '@MauticCore/Helper/button.html.twig' with {
+    buttons: [
+        {
+            variant    : 'primary',
+            label      : 'mautic.infobip.number.sendtest.button'|trans,
+            icon       : 'ri-message-2-line',
+            attributes : {'type': 'button', 'data-toggle': 'modal', 'data-target': '#infobip-sendtest-modal'},
+        },
+    ],
+} only %}
+<div class="modal fade" id="infobip-sendtest-modal" tabindex="-1" role="dialog" data-backdrop="static" data-keyboard="false" aria-labelledby="infobip-sendtest-title">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="{{ 'mautic.infobip.number.sendtest.close'|trans }}"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="infobip-sendtest-title">{{ 'mautic.infobip.number.sendtest.title'|trans }}</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="control-label" for="infobip-sendtest-phone">{{ 'mautic.infobip.number.sendtest.phone'|trans }}</label>
+                    <input type="tel" id="infobip-sendtest-phone" class="form-control" autocomplete="off" placeholder="5511999999999">
+                </div>
+                <div class="form-group">
+                    <label class="control-label" for="infobip-sendtest-message">{{ 'mautic.infobip.number.sendtest.message_label'|trans }}</label>
+                    <input type="text" id="infobip-sendtest-message" class="form-control" readonly value="{{ 'mautic.infobip.number.sendtest.message'|trans }}">
+                </div>
+            </div>
+            <div class="modal-footer">
+                {% include '@MauticCore/Helper/button.html.twig' with {
+                    buttons: [
+                        {
+                            variant    : 'primary',
+                            label      : 'mautic.infobip.number.sendtest.send'|trans,
+                            attributes : {'type': 'button', 'data-infobip-sendtest': path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}), 'data-text-sending': 'mautic.infobip.number.sendtest.sending'|trans},
+                        },
+                        {
+                            variant    : 'ghost',
+                            label      : 'mautic.infobip.number.sendtest.close'|trans,
+                            attributes : {'type': 'button', 'data-dismiss': 'modal'},
+                        },
+                    ],
+                } only %}
+            </div>
+            <div id="infobip-sendtest-result" class="modal-body hide" role="status" aria-live="polite"></div>
+        </div>
+    </div>
+</div>

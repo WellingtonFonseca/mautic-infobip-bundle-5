@@ -37,6 +37,7 @@ class InfobipNumberType extends AbstractType
 
         $builder->add('sender', TextType::class, [
             'label'      => 'mautic.infobip.number.sender',
+            'required'   => false,
             'label_attr' => ['class' => 'control-label'],
             'attr'       => ['class' => 'form-control'],
         ]);

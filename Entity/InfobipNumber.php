@@ -82,7 +82,6 @@ class InfobipNumber extends FormEntity
     public static function loadValidatorMetadata(ClassMetadata $metadata): void
     {
         $metadata->addPropertyConstraint('name', new Assert\NotBlank(['message' => 'mautic.core.name.required']));
-        $metadata->addPropertyConstraint('sender', new Assert\NotBlank(['message' => 'mautic.infobip.number.error.sender_required']));
         $metadata->addPropertyConstraint('baseUrl', new Assert\NotBlank(['message' => 'mautic.infobip.number.error.base_url_required']));
         $metadata->addConstraint(new Assert\Callback('validate'));
     }

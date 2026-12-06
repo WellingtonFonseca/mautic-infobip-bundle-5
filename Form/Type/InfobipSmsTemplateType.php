@@ -108,7 +108,7 @@ class InfobipSmsTemplateType extends AbstractType
 
         foreach ($this->numberModel->getRepository()->findBy([], ['name' => 'ASC']) as $number) {
             if ($number->isPublished()) {
-                $choices[(string) $number->getName().' ('.$number->getSender().')'] = (int) $number->getId();
+                $choices[(string) $number->getName().('' !== trim((string) $number->getSender()) ? ' ('.$number->getSender().')' : '')] = (int) $number->getId();
             } elseif ($number->getId() === $savedId) {
                 $choices[$this->translator->trans('mautic.infobip.smstemplate.number.inactive', ['%name%' => (string) $number->getName()])] = (int) $number->getId();
             }

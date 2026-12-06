@@ -270,10 +270,14 @@ class InfobipClient
     private function messageBody(InfobipNumber $number, string $to, string $text, ?string $callbackData): array
     {
         $message = [
-            'from'         => (string) $number->getSender(),
             'destinations' => [['to' => $to]],
             'text'         => $text,
         ];
+
+        // No sender on the number: no `from`, Infobip uses the default sender of the account.
+        if ('' !== trim((string) $number->getSender())) {
+            $message['from'] = (string) $number->getSender();
+        }
 
         $notifyUrl = $this->reportUrl($number);
 

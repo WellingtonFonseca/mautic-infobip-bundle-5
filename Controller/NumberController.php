@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticInfobipBundle\Controller;
 use Mautic\CoreBundle\Controller\AbstractStandardFormController;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,14 @@ class NumberController extends AbstractStandardFormController
     public function setClient(InfobipClient $client): void
     {
         $this->client = $client;
+    }
+
+    private InfobipSmsSender $sender;
+
+    #[Required]
+    public function setSender(InfobipSmsSender $sender): void
+    {
+        $this->sender = $sender;
     }
 
     protected function getModelName(): string
@@ -163,6 +172,41 @@ class NumberController extends AbstractStandardFormController
             'failed'  => array_map($trans, $result['failed']),
             'badges'  => null === $result['error'] ? $badges : null,
         ]);
+    }
+
+    /**
+     * "Test HSM": sends the fixed test message to one phone through this number (modal of the edit page) and answers JSON
+     * {ok, message}. Goes through InfobipSmsSender::send(), so the test is in the SMS sends log like any other send (source 'test').
+     */
+    public function sendTestAction(Request $request, $objectId): JsonResponse
+    {
+        $number = $this->getModel($this->getModelName())->getEntity($objectId);
+
+        if (null === $number || null === $number->getId()) {
+            return new JsonResponse(['ok' => false, 'message' => $this->translator->trans('mautic.infobip.number.test.not_found_number')], Response::HTTP_NOT_FOUND);
+        }
+
+        if (!$request->isMethod('POST') || !$this->security->hasEntityAccess('infobip:numbers:editown', 'infobip:numbers:editother', $number->getCreatedBy())) {
+            return new JsonResponse(['ok' => false, 'message' => $this->translator->trans('mautic.core.accessdenied')], Response::HTTP_FORBIDDEN);
+        }
+
+        if (!$number->isPublished()) {
+            return new JsonResponse(['ok' => false, 'message' => $this->translator->trans('mautic.infobip.number.sendtest.inactive')], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $phone = preg_replace('/[\s().-]+/', '', (string) $request->request->get('phone', ''));
+
+        if (!is_string($phone) || 1 !== preg_match('/^\+?\d{8,15}$/', $phone)) {
+            return new JsonResponse(['ok' => false, 'message' => $this->translator->trans('mautic.infobip.number.sendtest.phone_invalid')], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $answer = $this->sender->send($number, null, ltrim($phone, '+'), $this->translator->trans('mautic.infobip.number.sendtest.message'), ['source' => 'test']);
+
+        $message = $answer['accepted']
+            ? $this->translator->trans('mautic.infobip.number.sendtest.sent', ['%id%' => (string) $answer['messageId']])
+            : $this->translator->trans('mautic.infobip.number.sendtest.failed', ['%error%' => (string) ($answer['code'] ?? $answer['error'])]);
+
+        return new JsonResponse(['ok' => $answer['accepted'], 'message' => $message]);
     }
 
     protected function getViewArguments(array $args, $action): array

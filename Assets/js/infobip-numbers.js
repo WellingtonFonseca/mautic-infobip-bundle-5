@@ -116,4 +116,59 @@
             show({message: 'Error'});
         });
     });
+
+    // "Test HSM": the modal's Send posts the phone and writes the answer (info "…", then success or error) below the modal body.
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest ? event.target.closest('[data-infobip-sendtest]') : null;
+
+        if (!button) {
+            return;
+        }
+
+        event.preventDefault();
+
+        var modal = document.getElementById('infobip-sendtest-modal');
+        var result = document.getElementById('infobip-sendtest-result');
+        var label = button.innerHTML;
+        var body = new window.URLSearchParams();
+
+        // The modal sits inside the edit form: moved to <body>, it is neither submitted nor clipped by the page.
+        if (modal.parentNode !== document.body) {
+            document.body.appendChild(modal);
+        }
+
+        function show(type, text) {
+            result.className = 'modal-body';
+            result.innerHTML = '';
+            var box = document.createElement('div');
+            box.className = 'alert alert-' + type + ' mb-0';
+            box.textContent = text;
+            result.appendChild(box);
+        }
+
+        function done() {
+            button.disabled = false;
+            button.innerHTML = label;
+        }
+
+        body.append('phone', document.getElementById('infobip-sendtest-phone').value);
+        button.disabled = true;
+        button.textContent = button.getAttribute('data-text-sending');
+        show('info', '…');
+
+        window.fetch(button.getAttribute('data-infobip-sendtest'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': window.mauticAjaxCsrf, 'Accept': 'application/json'},
+            body: body
+        }).then(function (response) {
+            return response.json();
+        }).then(function (data) {
+            show(data.ok ? 'success' : 'danger', data.message || 'Error');
+            done();
+        }).catch(function () {
+            show('danger', 'Error');
+            done();
+        });
+    });
 })(window, document);
