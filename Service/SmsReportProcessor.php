@@ -125,14 +125,7 @@ class SmsReportProcessor
             return false;
         }
 
-        $send->setStatus($status)->setReport([
-            'messageId'   => $event->getMessageId(),
-            'state'       => $event->getState(),
-            'status'      => $event->getStatusName(),
-            'error'       => $event->getErrorName(),
-            'description' => $event->getDescription(),
-            'doneAt'      => $event->getDoneAt(),
-        ])->setError($failed ? ('' !== $event->getDescription() ? $event->getDescription() : $event->getStatusName()) : null)
+        $send->setStatus($status)->setReport($this->reportOf($event))->setError($failed ? ('' !== $event->getDescription() ? $event->getDescription() : $event->getStatusName()) : null)
             ->setErrorCode($failed ? ($event->getErrorName() ?? ('' !== $event->getStatusName() ? $event->getStatusName() : null)) : null)
             ->addHistory($status, $note, $this->utc($event->getDoneAt()))
             ->touch();
@@ -154,14 +147,7 @@ class SmsReportProcessor
             return;
         }
 
-        $log->appendToMetadata(['infobip_report' => [
-            'messageId'   => $event->getMessageId(),
-            'state'       => $event->getState(),
-            'status'      => $event->getStatusName(),
-            'error'       => $event->getErrorName(),
-            'description' => $event->getDescription(),
-            'doneAt'      => $event->getDoneAt(),
-        ]]);
+        $log->appendToMetadata(['infobip_report' => $this->reportOf($event)]);
         $this->em->persist($log);
         $this->em->flush();
     }
@@ -187,6 +173,21 @@ class SmsReportProcessor
 
         $this->logger->error('Infobip: an SMS was refused because of the account.', ['number_id' => $event->getNumberId(), 'code' => $code, 'description' => $event->getDescription()]);
         $this->dispatcher->dispatch($event, InfobipEvents::SMS_ACCOUNT_ERROR);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reportOf(SmsReportEvent $event): array
+    {
+        return [
+            'messageId'   => $event->getMessageId(),
+            'state'       => $event->getState(),
+            'status'      => $event->getStatusName(),
+            'error'       => $event->getErrorName(),
+            'description' => $event->getDescription(),
+            'doneAt'      => $event->getDoneAt(),
+        ];
     }
 
     private function utc(?string $iso): ?string
