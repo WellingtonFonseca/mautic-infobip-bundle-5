@@ -2,6 +2,13 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-06
+<!-- v0.13.0 -->
+- O plugin passa a registrar todo envio de SMS e seu status na própria tabela de disparos; o n8n só entrega ao plugin e não acompanha mais o status
+- O relatório de entrega da Infobip atualiza o status do envio e o histórico (sem duplicar relatórios repetidos) e também o registro da campanha na linha do tempo do contato
+- Falha por causa do contato (número inexistente, STOP) marca o contato como Não contatar (SMS); falha por causa da conta registra erro e alerta uma vez por número e erro a cada 6 horas
+- Novo comando infobip:sms:recover (agende de hora em hora no cron) que consulta a Infobip pelos envios ainda sem status final, caso o Mautic tenha ficado fora do ar quando o relatório chegou; vale para as últimas 48 horas
+
 ## 2026-12-05
 <!-- v0.11.0 -->
 <!-- v0.12.0 -->
