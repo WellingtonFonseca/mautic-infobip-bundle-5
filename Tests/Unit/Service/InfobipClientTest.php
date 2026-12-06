@@ -109,4 +109,50 @@ class InfobipClientTest extends TestCase
         $this->assertTrue($res['ok']);
         $this->assertSame(InfobipClient::TEST_PATH.'|App the-key', trim((string) file_get_contents($log)));
     }
+
+    /** @return iterable<string, array{?string, bool, ?string}> */
+    public static function senders(): iterable
+    {
+        yield 'sender set' => ['SHOP', true, 'SHOP'];
+        yield 'no sender' => ['', false, null];
+        yield 'blank sender' => ['   ', false, null];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('senders')]
+    public function testFromIsSentOnlyWhenTheNumberHasASender(string $sender, bool $hasFrom, ?string $from): void
+    {
+        [$proc, $url, $log] = $this->fakeInfobipBody();
+        try {
+            $res = $this->client('k')->sendSms((new InfobipNumber())->setBaseUrl($url)->setSender($sender), '5511988887777', 'hi');
+        } finally {
+            proc_terminate($proc);
+        }
+
+        $this->assertTrue($res['accepted']);
+        $body = json_decode((string) file_get_contents($log), true)['messages'][0];
+        $this->assertSame($hasFrom, array_key_exists('from', $body));
+        $this->assertSame($from, $body['from'] ?? null);
+        $this->assertSame('5511988887777', $body['destinations'][0]['to']);
+    }
+
+    /** @return array{0: resource, 1: string, 2: string} process, base url, file with the last request body */
+    private function fakeInfobipBody(): array
+    {
+        $dir = sys_get_temp_dir().'/infobip-client-test-body-'.getmypid();
+        @mkdir($dir);
+        $log = $dir.'/body.json';
+        @unlink($log);
+        file_put_contents($dir.'/router.php', '<?php file_put_contents('.var_export($log, true).', file_get_contents("php://input")); http_response_code(200); header("Content-Type: application/json"); echo json_encode(["messages" => [["messageId" => "m1", "status" => ["groupName" => "PENDING"]]]]);');
+
+        $sock = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int) substr(strrchr((string) stream_socket_get_name($sock, false), ':'), 1);
+        fclose($sock);
+
+        $proc = proc_open(['php', '-S', '127.0.0.1:'.$port, $dir.'/router.php'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); ++$i) {
+            usleep(100000);
+        }
+
+        return [$proc, 'http://127.0.0.1:'.$port, $log];
+    }
 }

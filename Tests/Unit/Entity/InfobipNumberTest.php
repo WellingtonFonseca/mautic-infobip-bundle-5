@@ -79,4 +79,12 @@ class InfobipNumberTest extends TestCase
         $n = (new InfobipNumber())->setBaseUrl('https://xyz.api.infobip.com')->setApiKey('enc');
         $this->assertSame([], $this->violations($n));
     }
+
+    public function testSenderIsOptionalAndNullIsStoredAsEmptyString(): void
+    {
+        $n = (new InfobipNumber())->setBaseUrl('https://xyz.api.infobip.com')->setApiKey('enc')->setSender(null);
+
+        $this->assertSame('', $n->getSender());
+        $this->assertSame([], $this->violations($n));
+    }
 }
