@@ -10,6 +10,7 @@ use Mautic\CoreBundle\Helper\DateTimeHelper;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 use MauticPlugin\MauticInfobipBundle\EventListener\CampaignSubscriber;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Feeds Infobip > SMS sends: one row per campaign log of the "Send SMS (Infobip)" action, newest first. Nothing is stored for the screen:
@@ -39,7 +40,7 @@ class SendListReader
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly \Symfony\Contracts\Translation\TranslatorInterface $translator
+        private readonly TranslatorInterface $translator
     ) {
     }
 
@@ -299,12 +300,11 @@ class SendListReader
      */
     private function history(array $row, array $send, array $report, string $status): array
     {
-        $history = [];
-
         if (self::STATUS_PENDING === $status) {
             return [['status' => self::STATUS_PENDING, 'date' => $this->date($row['trigger_date']), 'note' => '']];
         }
 
+        $history = [];
         $first = self::STATUS_NOT_SENT === $status ? self::STATUS_NOT_SENT : (true === ($send['sent'] ?? false) ? self::STATUS_SENT : self::STATUS_FAILED);
         if ([] !== $send || self::STATUS_FAILED === $status) {
             $history[] = ['status' => $first, 'date' => $this->date($row['date_triggered']), 'note' => (string) ($send['messageId'] ?? '')];
