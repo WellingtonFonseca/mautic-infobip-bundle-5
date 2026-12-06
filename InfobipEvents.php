@@ -17,8 +17,8 @@ final class InfobipEvents
 
     /**
      * Dispatched (with the SmsReportEvent of the failed message) when a delivery failure is about the account, not the contact:
-     * credit, limit, blocked sender, spam. Once per number and error in 6 hours. The plugin also leaves a Mautic notification;
-     * a listener may forward it elsewhere (e.g. the n8n alert).
+     * credit, limit, blocked sender, spam. Once per number and error in 6 hours. The plugin also logs it (error level);
+     * a listener forwards it where the admin looks (e.g. the n8n alert).
      *
      * @var string
      */

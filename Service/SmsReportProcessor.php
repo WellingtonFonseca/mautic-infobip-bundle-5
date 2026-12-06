@@ -6,15 +6,14 @@ namespace MauticPlugin\MauticInfobipBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CampaignBundle\Entity\LeadEventLog;
-use Mautic\CoreBundle\Model\NotificationModel;
 use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Event\SmsReportEvent;
 use MauticPlugin\MauticInfobipBundle\EventListener\SmsSendSubscriber;
 use MauticPlugin\MauticInfobipBundle\InfobipEvents;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Applies one delivery report (from the webhook or the recovery command, same path) to the send log of the plugin:
@@ -25,7 +24,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - the status and the history are updated (a replayed report is not written twice, a final state is not undone by a pending one)
  *   and written back to the campaign log the send came from (metadata.infobip_report), where the contact timeline reads it;
  * - a failure about the contact (InfobipErrorCodes contact kinds: number gone, STOP) puts the contact on Do Not Contact for sms;
- * - a failure about the account raises InfobipEvents::SMS_ACCOUNT_ERROR and a notification, once per number and error in 6 hours.
+ * - a failure about the account logs an error and dispatches InfobipEvents::SMS_ACCOUNT_ERROR, once per number and error in 6 hours.
  *
  * Any exception goes up: the webhook answers 503 and Infobip sends the report again.
  */
@@ -36,9 +35,8 @@ class SmsReportProcessor
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly DncModel $dncModel,
-        private readonly NotificationModel $notifications,
         private readonly EventDispatcherInterface $dispatcher,
-        private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -138,6 +136,8 @@ class SmsReportProcessor
             ->setErrorCode($failed ? ($event->getErrorName() ?? ('' !== $event->getStatusName() ? $event->getStatusName() : null)) : null)
             ->addHistory($status, $note, $this->utc($event->getDoneAt()))
             ->touch();
+        // The mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
+        $this->em->persist($send);
         $this->em->flush();
 
         return true;
@@ -185,12 +185,8 @@ class SmsReportProcessor
             }
         }
 
-        $key  = 'mautic.infobip.report.error.'.$code;
-        $text = $this->translator->trans($key);
-        $text = $text !== $key ? $text : $event->getDescription();
-
+        $this->logger->error('Infobip: an SMS was refused because of the account.', ['number_id' => $event->getNumberId(), 'code' => $code, 'description' => $event->getDescription()]);
         $this->dispatcher->dispatch($event, InfobipEvents::SMS_ACCOUNT_ERROR);
-        $this->notifications->addNotification($this->translator->trans('mautic.infobip.report.account_error', ['%number%' => $event->getNumberId(), '%error%' => $text]), 'error', false, $this->translator->trans('mautic.infobip.report.account_error.header'), 'ri-error-warning-line');
     }
 
     private function utc(?string $iso): ?string

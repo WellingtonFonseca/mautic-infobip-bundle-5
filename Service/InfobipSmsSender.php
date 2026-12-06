@@ -48,6 +48,8 @@ class InfobipSmsSender
         }
 
         $send->addHistory($send->getStatus(), (string) ($answer['messageId'] ?? $answer['error'] ?? ''));
+        // Persist again: the mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
+        $this->em->persist($send);
         $this->em->flush();
 
         return $answer + ['sendId' => $send->getId()];
