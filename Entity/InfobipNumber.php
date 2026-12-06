@@ -124,6 +124,8 @@ class InfobipNumber extends FormEntity
 
     public function setSender(?string $sender): self
     {
+        // The column is NOT NULL: no sender is saved as ''.
+        $sender = (string) $sender;
         $this->isChanged('sender', $sender);
         $this->sender = $sender;
 
