@@ -36,6 +36,15 @@ grupo: Visão geral
 - Na campanha, use a ação Enviar SMS (Infobip) e escolha o template e o status: Teste só registra o que seria enviado, Produção envia pelo número do template, Pausado não envia. Contatos Não contatar (SMS) ou sem celular não recebem.
 - Permissão: seção Templates SMS em Configurações > Funções.
 
+## 3.2 Disparos SMS {#disparos}
+
+- Em Infobip > Disparos SMS você vê os SMS enviados pela ação de campanha Enviar SMS (Infobip).
+- Colunas: data, contato, telefone, campanha, template, número, status e erro. Status: Pendente, Enviado, Entregue (relatório da Infobip), Falhou e Não enviado.
+- Filtros: contato ou telefone, campanha, status, template, número e período (De/Até). A lista tem 30 por página, com seletor.
+- Com filtro de status, a tela olha os 5.000 disparos mais recentes que combinam; se houver mais, um aviso pede para reduzir o período.
+- O botão Detalhes abre o disparo: mensagem, ID da mensagem na Infobip, relatório de entrega, erro e a aba Histórico de status.
+- Permissão: seção Disparos SMS em Configurações > Funções (só ver é usado).
+
 ## 4. Descadastro por resposta de SMS {#descadastro}
 
 - Se o contato responder o SMS só com uma palavra de descadastro (a resposta inteira, sem diferenciar maiúsculas e acentos), ele é marcado como Não contatar no canal SMS.
