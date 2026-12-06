@@ -106,7 +106,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'status', 'contact', 'phone', 'campaign', 'template', 'number', 'error'] %}
+                    {% for column in ['date', 'status', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {
                             'text': 'mautic.infobip.send.column.' ~ column,
                             'class': 'col-infobipsend-' ~ column,
@@ -148,15 +148,15 @@
                         </td>
                         <td>{{ item.date }}</td>
                         <td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': item.status}, with_context = false) }}</td>
-                        <td><a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.contactId}) }}" target="_blank" rel="noopener">{{ item.contactName }}</a></td>
-                        <td>{{ item.phone ?: '-' }}</td>
+                        <td>{{ item.numberName }}</td>
                         <td><a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': item.campaignId}) }}" target="_blank" rel="noopener">{{ item.campaignName }}</a></td>
                         <td>
                             {% if item.templateId %}
                                 <a href="{{ path('mautic_infobip.smstemplate_action', {'objectAction': 'edit', 'objectId': item.templateId}) }}" target="_blank" rel="noopener">{{ item.templateName }}</a>
                             {% else %}-{% endif %}
                         </td>
-                        <td>{{ item.numberName }}</td>
+                        <td><a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.contactId}) }}" target="_blank" rel="noopener">{{ item.contactName }}</a></td>
+                        <td>{{ item.phone ?: '-' }}</td>
                         <td>{{ item.error ?: '-' }}</td>
                     </tr>
                 {% endfor %}
