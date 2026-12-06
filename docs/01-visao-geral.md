@@ -20,7 +20,8 @@ grupo: Visão geral
 
 - No menu lateral, o item Infobip (com o logotipo da Infobip) abre Numbers: a lista dos números de SMS.
 - Cada número tem a própria conta: nome, remetente, Base URL e chave de API. Assim você usa várias contas da Infobip no mesmo Mautic.
-- O remetente é o nome (ou número) que aparece nas mensagens.
+- O remetente é opcional: é o nome (ou número) que aparece nas mensagens. Sem ele, a Infobip usa o padrão da conta.
+- Na edição do número, o botão Testar HSM envia uma mensagem de teste para um telefone à sua escolha e mostra o resultado.
 - O Base URL é o endereço da conta, como aparece na página de API da Infobip (https://xxxxx.api.infobip.com). Precisa ser https, sem usuário e senha. Se vier com caminho, o teste usa só o endereço da conta.
 - A chave de API é enviada no cabeçalho Authorization: App chave. Ela é guardada criptografada; o olho mostra a chave salva. Para trocar, digite outra; em branco, mantém a atual.
 - Na lista, a coluna Status ativa ou desativa o número.

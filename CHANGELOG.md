@@ -8,6 +8,8 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - O relatório de entrega da Infobip atualiza o status do envio e o histórico (sem duplicar relatórios repetidos) e também o registro da campanha na linha do tempo do contato
 - Falha por causa do contato (número inexistente, STOP) marca o contato como Não contatar (SMS); falha por causa da conta registra erro e alerta uma vez por número e erro a cada 6 horas
 - Novo comando infobip:sms:recover (agende de hora em hora no cron) que consulta a Infobip pelos envios ainda sem status final, caso o Mautic tenha ficado fora do ar quando o relatório chegou; vale para as últimas 48 horas
+- O remetente do número da Infobip passou a ser opcional: sem remetente preenchido, o envio sai sem o campo e a Infobip usa o padrão da conta
+- Nova ação Testar HSM na edição do número: abre uma janela pedindo o telefone, mostra a mensagem de teste (somente leitura) e, ao enviar, exibe se o disparo foi aceito ou deu erro
 
 ## 2026-12-05
 <!-- v0.11.0 -->
