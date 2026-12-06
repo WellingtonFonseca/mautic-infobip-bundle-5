@@ -20,25 +20,14 @@
                     <input type="text" id="infobip-sendtest-message" class="form-control" readonly value="{{ 'mautic.infobip.number.sendtest.message'|trans }}">
                 </div>
             </div>
-            <div class="modal-footer">
-                {% include '@MauticCore/Helper/button.html.twig' with {
-                    buttons: [
-                        {
-                            variant    : 'primary',
-                            label      : 'mautic.infobip.number.sendtest.send'|trans,
-                            icon       : 'ri-send-plane-line',
-                            attributes : {'type': 'button', 'id': 'infobip-sendtest-send', 'data-infobip-sendtest': path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}), 'data-text-sending': 'mautic.infobip.number.sendtest.sending'|trans},
-                        },
-                        {
-                            variant    : 'tertiary',
-                            label      : 'mautic.infobip.number.sendtest.close'|trans,
-                            icon       : 'ri-close-line',
-                            attributes : {'type': 'button', 'id': 'infobip-sendtest-close', 'data-dismiss': 'modal'},
-                        },
-                    ],
-                } only %}
-            </div>
             <div id="infobip-sendtest-result" class="modal-body hide" role="status" aria-live="polite"></div>
+            {# Footer as core builds it for the ajax modals (details modal): .modal-form-buttons, two buttons side by side. #}
+            <div class="modal-footer">
+                <div class="modal-form-buttons">
+                    <button type="button" id="infobip-sendtest-send" class="btn btn-primary btn-copy" data-infobip-sendtest="{{ path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}) }}" data-text-sending="{{ 'mautic.infobip.number.sendtest.sending'|trans }}">{{ 'mautic.infobip.number.sendtest.send'|trans }}<i class="ri-send-plane-line"></i></button>
+                    <button type="button" id="infobip-sendtest-close" class="btn btn-tertiary btn-cancel btn-copy" data-dismiss="modal">{{ 'mautic.infobip.number.sendtest.close'|trans }}<i class="ri-close-line"></i></button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
