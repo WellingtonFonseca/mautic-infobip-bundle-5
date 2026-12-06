@@ -157,19 +157,25 @@ class SmsReportProcessor
         $code = (string) ($event->getErrorName() ?? $event->getStatusName());
 
         // Once per number and error in 6 hours: a campaign hits the same wall for every contact. The other failed rows of the
-        // same number and code tell whether it was already raised; only rows that came from a report (message id set) count,
-        // a refusal at send time raises no alert.
+        // same number and code tell whether it was already raised; only rows marked when the alert was dispatched count,
+        // by that moment (a refusal at send time raises no alert, and a later touch of a row does not renew the window).
         if (null !== $send) {
             $since   = new \DateTimeImmutable('-'.self::ALERT_COOLDOWN.' seconds', new \DateTimeZone('UTC'));
             $earlier = (int) $this->em->getRepository(InfobipSmsSend::class)->createQueryBuilder('s')
                 ->select('COUNT(s.id)')
-                ->where('s.numberId = :n')->andWhere('s.errorCode = :c')->andWhere('s.id <> :id')->andWhere('s.messageId IS NOT NULL')->andWhere('s.dateModified >= :since')
+                ->where('s.numberId = :n')->andWhere('s.errorCode = :c')->andWhere('s.id <> :id')->andWhere('s.alertRaisedAt >= :since')
                 ->setParameter('n', $send->getNumberId())->setParameter('c', $code)->setParameter('id', $send->getId())->setParameter('since', $since)
                 ->getQuery()->getSingleScalarResult();
 
             if ($earlier > 0) {
                 return;
             }
+        }
+
+        if (null !== $send) {
+            $send->markAlertRaised();
+            $this->em->persist($send);
+            $this->em->flush();
         }
 
         $this->logger->error('Infobip: an SMS was refused because of the account.', ['number_id' => $event->getNumberId(), 'code' => $code, 'description' => $event->getDescription()]);

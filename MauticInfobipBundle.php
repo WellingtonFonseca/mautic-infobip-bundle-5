@@ -58,6 +58,9 @@ class MauticInfobipBundle extends PluginBundleBase
         if (!empty($metadata[InfobipSmsSend::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME))) {
             self::installPluginSchema([$metadata[InfobipSmsSend::class]], $factory);
             self::backfillSends($factory->getDatabase());
+        } elseif (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME)->hasColumn('alert_raised_at')) {
+            // The marker of the account alert that was really dispatched (the cooldown counts only these).
+            $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME.' ADD alert_raised_at DATETIME DEFAULT NULL COMMENT \'(DC2Type:datetime_immutable)\'');
         }
     }
 

@@ -65,6 +65,9 @@ class InfobipSmsSend
 
     private \DateTimeImmutable $dateModified;
 
+    /** UTC moment the account alert of this row was dispatched; null when it never raised one. */
+    private ?\DateTimeImmutable $alertRaisedAt = null;
+
     public function __construct()
     {
         $this->dateAdded    = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
@@ -101,6 +104,7 @@ class InfobipSmsSend
         $builder->addNamedField('report', 'json', 'report');
         $builder->addNamedField('dateAdded', 'datetime_immutable', 'date_added');
         $builder->addNamedField('dateModified', 'datetime_immutable', 'date_modified');
+        $builder->addNamedField('alertRaisedAt', 'datetime_immutable', 'alert_raised_at', true);
     }
 
     public function getId(): ?int
@@ -288,6 +292,18 @@ class InfobipSmsSend
     public function getDateModified(): \DateTimeImmutable
     {
         return $this->dateModified;
+    }
+
+    public function getAlertRaisedAt(): ?\DateTimeImmutable
+    {
+        return $this->alertRaisedAt;
+    }
+
+    public function markAlertRaised(): self
+    {
+        $this->alertRaisedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        return $this;
     }
 
     public function touch(): self
