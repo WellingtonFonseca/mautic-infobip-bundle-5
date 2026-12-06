@@ -67,7 +67,7 @@ class InfobipSmsSend
 
     public function __construct()
     {
-        $this->dateAdded    = new \DateTimeImmutable();
+        $this->dateAdded    = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $this->dateModified = $this->dateAdded;
     }
 
@@ -292,7 +292,7 @@ class InfobipSmsSend
 
     public function touch(): self
     {
-        $this->dateModified = new \DateTimeImmutable();
+        $this->dateModified = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 
         return $this;
     }

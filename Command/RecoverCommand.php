@@ -59,7 +59,7 @@ class RecoverCommand extends Command
 
         $summary = ['asked' => 0, 'applied' => 0, 'unknown' => 0, 'calls' => 0, 'skipped_numbers' => 0, 'errors' => 0];
 
-        foreach ($this->pendingByNumber(new \DateTimeImmutable(sprintf('-%d hours', $hours))) as $numberId => $sends) {
+        foreach ($this->pendingByNumber(new \DateTimeImmutable(sprintf('-%d hours', $hours), new \DateTimeZone('UTC'))) as $numberId => $sends) {
             $number = $this->em->getRepository(InfobipNumber::class)->find($numberId);
 
             if ($number instanceof InfobipNumber && $number->getIsPublished()) {
@@ -92,6 +92,8 @@ class RecoverCommand extends Command
                 } else {
                     ++$summary['errors'];
                     $this->logger->warning('Infobip: message logs could not be read.', ['number_id' => $numberId, 'status' => $answer['status']]);
+
+                    continue;
                 }
 
                 return;

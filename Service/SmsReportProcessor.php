@@ -157,12 +157,13 @@ class SmsReportProcessor
         $code = (string) ($event->getErrorName() ?? $event->getStatusName());
 
         // Once per number and error in 6 hours: a campaign hits the same wall for every contact. The other failed rows of the
-        // same number and code tell whether it was already raised.
+        // same number and code tell whether it was already raised; only rows that came from a report (message id set) count,
+        // a refusal at send time raises no alert.
         if (null !== $send) {
-            $since   = new \DateTimeImmutable('-'.self::ALERT_COOLDOWN.' seconds');
+            $since   = new \DateTimeImmutable('-'.self::ALERT_COOLDOWN.' seconds', new \DateTimeZone('UTC'));
             $earlier = (int) $this->em->getRepository(InfobipSmsSend::class)->createQueryBuilder('s')
                 ->select('COUNT(s.id)')
-                ->where('s.numberId = :n')->andWhere('s.errorCode = :c')->andWhere('s.id <> :id')->andWhere('s.dateModified >= :since')
+                ->where('s.numberId = :n')->andWhere('s.errorCode = :c')->andWhere('s.id <> :id')->andWhere('s.messageId IS NOT NULL')->andWhere('s.dateModified >= :since')
                 ->setParameter('n', $send->getNumberId())->setParameter('c', $code)->setParameter('id', $send->getId())->setParameter('since', $since)
                 ->getQuery()->getSingleScalarResult();
 
