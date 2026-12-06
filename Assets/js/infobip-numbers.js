@@ -117,6 +117,14 @@
         });
     });
 
+    // Enter in the phone field sends the test (the modal lives outside the edit form, so it never saves it).
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && event.target && event.target.id === 'infobip-sendtest-phone') {
+            event.preventDefault();
+            document.getElementById('infobip-sendtest-send').click();
+        }
+    });
+
     // "Test HSM": the modal's Send posts the phone and writes the answer (info "…", then success or error) below the modal body.
     document.addEventListener('click', function (event) {
         var button = event.target.closest ? event.target.closest('[data-infobip-sendtest]') : null;
@@ -127,14 +135,8 @@
 
         event.preventDefault();
 
-        var modal = document.getElementById('infobip-sendtest-modal');
         var result = document.getElementById('infobip-sendtest-result');
         var body = new window.URLSearchParams();
-
-        // The modal sits inside the edit form: moved to <body>, it is neither submitted nor clipped by the page.
-        if (modal.parentNode !== document.body) {
-            document.body.appendChild(modal);
-        }
 
         function show(type, text) {
             result.className = 'modal-body';

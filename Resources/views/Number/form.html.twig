@@ -136,8 +136,7 @@
                             </div>
                             {% if entity.id %}
                                 <div class="row">
-                                    <div class="col-xs-6"><div class="d-flex gap-xs">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}</div>
-                                        {% include '@MauticInfobip/Number/_sendtest_modal.html.twig' with {'number': entity} only %}</div>
+                                    <div class="col-xs-6"><div class="d-flex gap-xs">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}</div></div>
                                     <div class="col-xs-6"><div class="alert alert-warning">{{ 'mautic.infobip.number.test.help'|trans }}</div></div>
                                 </div>
                                 {# The answer of the test (Assets/js/infobip-numbers.js): a green alert (passed checks) and a red one (failed), over the whole width. #}
@@ -157,4 +156,8 @@
         </div>
     </div>
     {{ form_end(form) }}
+    {% if entity.id %}
+        {# Outside the edit <form>: Enter in the phone field must not save the number. #}
+        {% include '@MauticInfobip/Number/_sendtest_modal.html.twig' with {'number': entity} only %}
+    {% endif %}
 {% endblock %}
