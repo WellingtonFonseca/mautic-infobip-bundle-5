@@ -24,8 +24,8 @@
             {# Footer as core builds it for the ajax modals (details modal): .modal-form-buttons, two buttons side by side. #}
             <div class="modal-footer">
                 <div class="modal-form-buttons">
-                    <button type="button" id="infobip-sendtest-send" class="btn btn-primary btn-copy" data-infobip-sendtest="{{ path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}) }}">{{ 'mautic.infobip.number.sendtest.send'|trans }}<i class="ri-send-plane-line"></i></button>
-                    <button type="button" id="infobip-sendtest-close" class="btn btn-tertiary btn-cancel btn-copy" data-dismiss="modal">{{ 'mautic.infobip.number.sendtest.close'|trans }}<i class="ri-close-line"></i></button>
+                    <button type="button" id="infobip-sendtest-send" data-label="{{ 'mautic.infobip.number.sendtest.send'|trans }}" class="btn btn-primary btn-copy btn-nospin" data-infobip-sendtest="{{ path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}) }}">{{ 'mautic.infobip.number.sendtest.send'|trans }}<i class="ri-send-plane-line"></i></button>
+                    <button type="button" id="infobip-sendtest-close" class="btn btn-tertiary btn-cancel btn-copy btn-nospin" data-dismiss="modal">{{ 'mautic.infobip.number.sendtest.close'|trans }}<i class="ri-close-line"></i></button>
                 </div>
             </div>
         </div>

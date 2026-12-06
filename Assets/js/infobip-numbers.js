@@ -129,7 +129,6 @@
 
         var modal = document.getElementById('infobip-sendtest-modal');
         var result = document.getElementById('infobip-sendtest-result');
-        var label = button.innerHTML;
         var body = new window.URLSearchParams();
 
         // The modal sits inside the edit form: moved to <body>, it is neither submitted nor clipped by the page.
@@ -148,7 +147,12 @@
 
         function done() {
             button.disabled = false;
-            button.innerHTML = label;
+            // Rebuilt, not restored from a copy: core's button handlers may have swapped the icon.
+            button.innerHTML = '';
+            button.appendChild(document.createTextNode(button.getAttribute('data-label')));
+            var icon = document.createElement('i');
+            icon.className = 'ri-send-plane-line';
+            button.appendChild(icon);
         }
 
         body.append('phone', document.getElementById('infobip-sendtest-phone').value);
