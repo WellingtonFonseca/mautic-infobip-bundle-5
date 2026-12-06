@@ -62,7 +62,7 @@ return [
                 'id'        => 'mautic_infobip_root',
                 'iconClass' => 'infobip-logo-icon',
                 // The submenu's permission: core drops a submenu whose parent is hidden and shows it at the top of the menu
-                'access'    => ['infobip:numbers:viewown', 'infobip:numbers:viewother', 'infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', 'infobip:sends:viewown', 'infobip:sends:viewother'],
+                'access'    => ['infobip:numbers:viewown', 'infobip:numbers:viewother', 'infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', 'infobip:sends:viewother'],
                 'priority'  => 34,
             ],
             'mautic.infobip.number.menu.index' => [
@@ -79,7 +79,7 @@ return [
             ],
             'mautic.infobip.send.menu.index' => [
                 'route'    => 'mautic_infobip.send_index',
-                'access'   => ['infobip:sends:viewown', 'infobip:sends:viewother'],
+                'access'   => ['infobip:sends:viewother'],
                 'parent'   => 'mautic.infobip.menu.root',
                 'priority' => 1,
             ],

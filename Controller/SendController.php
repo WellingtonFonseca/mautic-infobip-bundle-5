@@ -18,8 +18,8 @@ class SendController extends CommonController
 {
     private const SESSION_VAR   = 'infobip.send';
     private const DEFAULT_LIMIT = 30;
-    /** Who sees the screen and its details (the menu in Config/config.php asks for the same). */
-    private const PERMISSIONS = ['infobip:sends:viewown', 'infobip:sends:viewother'];
+    /** Who sees the screen and its details (the menu in Config/config.php asks for the same). A send has no owner, so only "view other" opens it. */
+    private const PERMISSIONS = ['infobip:sends:viewother'];
 
     public function indexAction(Request $request, SendListReader $reader, CoreParametersHelper $params, int $page = 1): Response
     {

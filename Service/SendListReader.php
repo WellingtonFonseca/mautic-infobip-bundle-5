@@ -169,13 +169,17 @@ class SendListReader
             $qb->andWhere('e.campaign_id = :campaignId')->setParameter('campaignId', $filters['campaign']);
         }
 
-        // metadata is the JSON SmsSendSubscriber wrote: {"infobip":{"status":..,"template":5,"number":2,...}}
+        // metadata is PHP-serialized (a:1:{s:7:"infobip";a:..:{s:8:"template";i:5;s:6:"number";i:2;...}})
         if (isset($filters['template'])) {
-            $qb->andWhere('l.metadata LIKE :template')->setParameter('template', '%"template":'.(int) $filters['template'].',%');
+            // A log that failed before the send has no infobip block: the template is the one on the campaign step (see mapRows)
+            $qb->andWhere('(l.metadata LIKE :template OR (l.metadata NOT LIKE :anyTemplate AND e.properties REGEXP :stepTemplate))')
+                ->setParameter('template', '%s:8:"template";i:'.(int) $filters['template'].';%')
+                ->setParameter('anyTemplate', '%s:8:"template";i:%')
+                ->setParameter('stepTemplate', 's:11:"smsTemplate";(i:'.(int) $filters['template'].';|s:[0-9]+:"'.(int) $filters['template'].'";)');
         }
 
         if (isset($filters['number'])) {
-            $qb->andWhere('l.metadata LIKE :number')->setParameter('number', '%"number":'.(int) $filters['number'].',%');
+            $qb->andWhere('l.metadata LIKE :number')->setParameter('number', '%s:6:"number";i:'.(int) $filters['number'].';%');
         }
 
         if (isset($filters['from'])) {
@@ -195,7 +199,7 @@ class SendListReader
 
             if ('' !== $digits) {
                 $or[] = 'l.metadata LIKE :phone';
-                $qb->setParameter('phone', '%"to":"%'.$digits.'%"%');
+                $qb->setParameter('phone', '%s:2:"to";s:%:"%'.$digits.'%";%');
             }
 
             $qb->andWhere('('.implode(' OR ', $or).')');
@@ -346,7 +350,7 @@ class SendListReader
      */
     private static function metadataOf(mixed $raw): array
     {
-        $data = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : null);
+        $data = is_string($raw) && '' !== $raw ? @unserialize($raw, ['allowed_classes' => false]) : (is_array($raw) ? $raw : null);
 
         return is_array($data) ? $data : [];
     }
