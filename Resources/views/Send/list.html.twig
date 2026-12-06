@@ -1,5 +1,5 @@
 {#
-  SMS sends table: the messages the "Send SMS (Infobip)" campaign action made, newest first (rows are arrays, see Service/SendListReader.php).
+  SMS sends table: the messages the plugin sent for any caller (campaign action, n8n dispatch, ...), newest first (rows are arrays, see Service/SendListReader.php).
   Same shell as the n8n-dispatch Dispatches table (filter bar as a GET form, rows with an options menu that opens the details modal).
 #}
 {% set isIndex = 'index' == tmpl ? true : false %}
@@ -47,6 +47,17 @@
             <div class="row">
                 <div class="col-md-3">
                     <div class="form-group">
+                        <label class="control-label" for="send-filter-source">{{ 'mautic.infobip.send.filter.source'|trans }}</label>
+                        <select id="send-filter-source" name="source" class="form-control">
+                            <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
+                            {% for id, name in options.sources %}
+                                <option value="{{ id }}"{{ filters.source is defined and filters.source == id ? ' selected' : '' }}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
                         <label class="control-label" for="send-filter-template">{{ 'mautic.infobip.send.filter.template'|trans }}</label>
                         <select id="send-filter-template" name="template" class="form-control">
                             <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
@@ -67,6 +78,8 @@
                         </select>
                     </div>
                 </div>
+            </div>
+            <div class="row">
                 <div class="col-md-3">
                     <div class="form-group">
                         <label class="control-label" for="send-filter-from">{{ 'mautic.infobip.send.filter.from'|trans }}</label>
@@ -87,9 +100,6 @@
                 {% endif %}
             </div>
         </form>
-        {% if capped %}
-            <div class="alert alert-warning" style="margin: 0 15px 10px;">{{ 'mautic.infobip.send.filter.capped'|trans({'%limit%': scanLimit}) }}</div>
-        {% endif %}
         <div class="page-list">
             {{ block('listContent') }}
         </div>
@@ -106,7 +116,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'status', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
+                    {% for column in ['date', 'status', 'source', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {
                             'text': 'mautic.infobip.send.column.' ~ column,
                             'class': 'col-infobipsend-' ~ column,
@@ -148,14 +158,15 @@
                         </td>
                         <td>{{ item.date }}</td>
                         <td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': item.status}, with_context = false) }}</td>
+                        <td>{{ item.source }}</td>
                         <td>{{ item.numberName }}</td>
-                        <td><a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': item.campaignId}) }}" target="_blank" rel="noopener">{{ item.campaignName }}</a></td>
+                        <td>{% if item.campaignId %}<a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': item.campaignId}) }}" target="_blank" rel="noopener">{{ item.campaignName }}</a>{% else %}-{% endif %}</td>
                         <td>
                             {% if item.templateId %}
                                 <a href="{{ path('mautic_infobip.smstemplate_action', {'objectAction': 'edit', 'objectId': item.templateId}) }}" target="_blank" rel="noopener">{{ item.templateName }}</a>
                             {% else %}-{% endif %}
                         </td>
-                        <td><a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.contactId}) }}" target="_blank" rel="noopener">{{ item.contactName }}</a></td>
+                        <td>{% if item.contactId %}<a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.contactId}) }}" target="_blank" rel="noopener">{{ item.contactName }}</a>{% else %}-{% endif %}</td>
                         <td>{{ item.phone ?: '-' }}</td>
                         <td>{{ item.error ?: '-' }}</td>
                     </tr>

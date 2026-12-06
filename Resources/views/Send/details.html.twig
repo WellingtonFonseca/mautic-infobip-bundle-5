@@ -1,5 +1,5 @@
 {#
-  Body of the details modal opened from the SMS sends table: everything the log recorded of the send, the message text and the status history. Tabs only (no title or status badge above them); the status is a row of the first tab.
+  Body of the details modal opened from the SMS sends table: everything the plugin's send log recorded of the message, the message text and the status history. Tabs only (no title or status badge above them); the status is a row of the first tab.
 #}
 <div class="infobip-details">
     <ul class="nav nav-tabs nav-tabs-contained">
@@ -12,9 +12,10 @@
                 <table class="table table-hover mb-0">
                     <tbody>
                     <tr><td width="25%"><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.date'|trans }}</span></td><td>{{ send.date }}</td></tr>
-                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.contact'|trans }}</span></td><td><a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': send.contactId}) }}" target="_blank" rel="noopener">{{ send.contactName }}</a></td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.contact'|trans }}</span></td><td>{% if send.contactId %}<a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': send.contactId}) }}" target="_blank" rel="noopener">{{ send.contactName }}</a>{% else %}-{% endif %}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.phone'|trans }}</span></td><td>{{ send.phone ?: '-' }}</td></tr>
-                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.campaign'|trans }}</span></td><td><a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': send.campaignId}) }}" target="_blank" rel="noopener">{{ send.campaignName }}</a></td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.campaign'|trans }}</span></td><td>{% if send.campaignId %}<a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': send.campaignId}) }}" target="_blank" rel="noopener">{{ send.campaignName }}</a>{% else %}-{% endif %}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.source'|trans }}</span></td><td>{{ send.source }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.template'|trans }}</span></td><td>{{ send.templateName }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.number'|trans }}</span></td><td>{{ send.numberName }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.status'|trans }}</span></td><td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': send.status}, with_context = false) }}</td></tr>
@@ -22,9 +23,9 @@
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.error'|trans }}</span></td><td>{{ send.error }}</td></tr>
                     {% endif %}
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.message'|trans }}</span></td><td style="white-space: pre-wrap;">{{ send.text ?: '-' }}</td></tr>
-                    {% set report = send.metadata.infobip_report|default({}) %}
-                    {% if send.metadata.infobip.messageId|default('') %}
-                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.message_id'|trans }}</span></td><td>{{ send.metadata.infobip.messageId }}</td></tr>
+                    {% set report = send.report %}
+                    {% if send.messageId %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.message_id'|trans }}</span></td><td>{{ send.messageId }}</td></tr>
                     {% endif %}
                     {% if report.status|default('') %}
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.report_status'|trans }}</span></td><td>{{ report.status }}{% if report.state|default('') %} ({{ report.state }}){% endif %}</td></tr>

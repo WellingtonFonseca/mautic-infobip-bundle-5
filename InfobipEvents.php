@@ -8,11 +8,21 @@ final class InfobipEvents
 {
     /**
      * Dispatched by Controller/ReportController once per delivery report Infobip posts to the notifyUrl of a message.
-     * The listener is the one who knows what the message was for (the Infobip plugin does not).
+     * The plugin itself applies it to its send log (EventListener/SmsReportSubscriber, Service/SmsReportProcessor); other listeners may
+     * also read it.
      *
      * @var string
      */
     public const SMS_REPORT = 'mautic.infobip.sms_report';
+
+    /**
+     * Dispatched (with the SmsReportEvent of the failed message) when a delivery failure is about the account, not the contact:
+     * credit, limit, blocked sender, spam. Once per number and error in 6 hours. The plugin also leaves a Mautic notification;
+     * a listener may forward it elsewhere (e.g. the n8n alert).
+     *
+     * @var string
+     */
+    public const SMS_ACCOUNT_ERROR = 'mautic.infobip.sms_account_error';
 
     /**
      * Batch event of the "Enviar SMS (Infobip)" campaign action (EventListener/CampaignSubscriber registers it).

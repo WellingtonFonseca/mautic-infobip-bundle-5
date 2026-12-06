@@ -8,32 +8,28 @@ use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CoreBundle\Helper\DateTimeHelper;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
-use MauticPlugin\MauticInfobipBundle\EventListener\CampaignSubscriber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Feeds Infobip > SMS sends: one row per campaign log of the "Send SMS (Infobip)" action, newest first. Nothing is stored for the screen:
- * the send is the log's metadata['infobip'] (SmsSendSubscriber) and the delivery report is metadata['infobip_report'] (SmsReportSubscriber).
+ * Feeds Infobip > SMS sends: one row per message of the plugin's send log (Entity/InfobipSmsSend), whoever sent it (the campaign
+ * action, the n8n dispatch, any caller of InfobipSmsSender), newest first. The campaign, when there is one, comes from the campaign
+ * log the row points to. Every filter runs in SQL.
  *
- * The period, campaign, template, number and search filters run in SQL; the status is derived from the metadata, so a status filter
- * scans the newest STATUS_SCAN_LIMIT matches in PHP (past that the screen asks to narrow the period).
- *
- * @phpstan-type SendRow array{id: int, date: string, campaignId: int, campaignName: string, contactId: int, contactName: string, phone: string, templateId: ?int, templateName: string, numberId: ?int, numberName: string, status: string, error: string, text: string, metadata: array<string, mixed>, history: list<array{status: string, date: string, note: string}>}
+ * @phpstan-type SendRow array{id: int, date: string, source: string, campaignId: ?int, campaignName: string, contactId: ?int, contactName: string, phone: string, templateId: ?int, templateName: string, numberId: ?int, numberName: string, status: string, error: string, text: string, messageId: string, report: array<string, mixed>, history: list<array{status: string, date: string, note: string}>}
  */
 class SendListReader
 {
-    public const STATUS_SENT      = 'sent';
-    public const STATUS_DELIVERED = 'delivered';
-    public const STATUS_FAILED    = 'failed';
-    public const STATUS_PENDING   = 'pending';
-    public const STATUS_NOT_SENT  = 'not_sent';
+    public const STATUS_SENT      = InfobipSmsSend::STATUS_SENT;
+    public const STATUS_DELIVERED = InfobipSmsSend::STATUS_DELIVERED;
+    public const STATUS_FAILED    = InfobipSmsSend::STATUS_FAILED;
+    public const STATUS_PENDING   = InfobipSmsSend::STATUS_PENDING;
+    public const STATUS_NOT_SENT  = InfobipSmsSend::STATUS_NOT_SENT;
 
     public const STATUSES = [self::STATUS_PENDING, self::STATUS_SENT, self::STATUS_DELIVERED, self::STATUS_FAILED, self::STATUS_NOT_SENT];
 
-    public const STATUS_SCAN_LIMIT = 5000;
-
-    private const COLUMNS = 'l.id, l.date_triggered, l.is_scheduled, l.trigger_date, l.metadata, e.properties, c.id AS campaign_id, c.name AS campaign_name, l.lead_id, ld.firstname, ld.lastname, ld.email, fl.reason AS failed_reason';
+    private const COLUMNS = 's.*, c.id AS campaign_id, c.name AS campaign_name, ld.firstname, ld.lastname, ld.email';
 
     /** @var array<int, string>|null campaign id => prefix, read once per request */
     private ?array $prefixes = null;
@@ -45,35 +41,20 @@ class SendListReader
     }
 
     /**
-     * @param array{campaign?: int, template?: int, number?: int, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      *
-     * @return array{items: list<SendRow>, total: int, capped: bool}
+     * @return array{items: list<SendRow>, total: int}
      */
     public function search(array $filters, int $page, int $limit): array
     {
         $offset = max(0, ($page - 1) * $limit);
-        $status = $filters['status'] ?? null;
-
-        if (null === $status) {
-            $total = (int) $this->filtered($filters)->select('COUNT(l.id)')->executeQuery()->fetchOne();
-            $rows  = $this->filtered($filters)->select(self::COLUMNS)
-                ->orderBy('l.date_triggered', 'DESC')->addOrderBy('l.id', 'DESC')
-                ->setFirstResult($offset)->setMaxResults($limit)
-                ->executeQuery()->fetchAllAssociative();
-
-            return ['items' => $this->mapRows($rows), 'total' => $total, 'capped' => false];
-        }
-
-        $rows = $this->filtered($filters)->select(self::COLUMNS)
-            ->orderBy('l.date_triggered', 'DESC')->addOrderBy('l.id', 'DESC')
-            ->setMaxResults(self::STATUS_SCAN_LIMIT + 1)
+        $total  = (int) $this->filtered($filters)->select('COUNT(s.id)')->executeQuery()->fetchOne();
+        $rows   = $this->filtered($filters)->select(self::COLUMNS)
+            ->orderBy('s.date_added', 'DESC')->addOrderBy('s.id', 'DESC')
+            ->setFirstResult($offset)->setMaxResults($limit)
             ->executeQuery()->fetchAllAssociative();
 
-        $capped = count($rows) > self::STATUS_SCAN_LIMIT;
-        $rows   = array_slice($rows, 0, self::STATUS_SCAN_LIMIT);
-        $rows   = array_values(array_filter($rows, fn (array $row): bool => $this->statusOfRow($row) === $status));
-
-        return ['items' => $this->mapRows(array_slice($rows, $offset, $limit)), 'total' => count($rows), 'capped' => $capped];
+        return ['items' => $this->mapRows($rows), 'total' => $total];
     }
 
     /**
@@ -81,7 +62,7 @@ class SendListReader
      */
     public function find(int $id): ?array
     {
-        $row = $this->baseQuery()->select(self::COLUMNS)->andWhere('l.id = :id')->setParameter('id', $id)->executeQuery()->fetchAssociative();
+        $row = $this->baseQuery()->select(self::COLUMNS)->andWhere('s.id = :id')->setParameter('id', $id)->executeQuery()->fetchAssociative();
 
         return false === $row ? null : $this->mapRows([$row])[0];
     }
@@ -89,18 +70,20 @@ class SendListReader
     /**
      * What the filter bar offers.
      *
-     * @return array{campaigns: array<int, string>, templates: array<int, string>, numbers: array<int, string>}
+     * @return array{campaigns: array<int, string>, templates: array<int, string>, numbers: array<int, string>, sources: array<string, string>}
      */
     public function filterOptions(): array
     {
         $connection = $this->em->getConnection();
         $campaigns  = [];
+        $sources    = [];
 
         $events = $connection->createQueryBuilder()
             ->select('DISTINCT c.id, c.name')
-            ->from(MAUTIC_TABLE_PREFIX.'campaign_events', 'e')
+            ->from(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME, 's')
+            ->innerJoin('s', MAUTIC_TABLE_PREFIX.'campaign_lead_event_log', 'l', 'l.id = s.campaign_log_id')
+            ->innerJoin('l', MAUTIC_TABLE_PREFIX.'campaign_events', 'e', 'e.id = l.event_id')
             ->innerJoin('e', MAUTIC_TABLE_PREFIX.'campaigns', 'c', 'c.id = e.campaign_id')
-            ->where('e.type = :type')->setParameter('type', CampaignSubscriber::EVENT_TYPE)
             ->executeQuery()->fetchAllAssociative();
 
         foreach ($events as $event) {
@@ -109,57 +92,22 @@ class SendListReader
 
         asort($campaigns, SORT_NATURAL | SORT_FLAG_CASE);
 
+        $names = array_unique(array_merge([InfobipSmsSend::SOURCE_INFOBIP], $connection->fetchFirstColumn('SELECT DISTINCT source FROM '.MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME)));
+
+        foreach ($names as $name) {
+            $sources[(string) $name] = $this->sourceLabel((string) $name);
+        }
+
         return [
             'campaigns' => $campaigns,
             'templates' => $this->names(InfobipSmsTemplate::TABLE_NAME),
             'numbers'   => $this->names(InfobipNumber::TABLE_NAME),
+            'sources'   => $sources,
         ];
     }
 
     /**
-     * The status of a send, from what its log recorded.
-     *
-     * @param array<string, mixed> $metadata
-     */
-    public static function statusOf(array $metadata, ?string $failedReason, bool $scheduled): string
-    {
-        $send   = is_array($metadata['infobip'] ?? null) ? $metadata['infobip'] : null;
-        $report = is_array($metadata['infobip_report'] ?? null) ? $metadata['infobip_report'] : null;
-
-        // 'test' and 'paused' steps record the message and never call Infobip.
-        if (null !== $send && in_array($send['status'] ?? null, ['test', 'paused'], true)) {
-            return self::STATUS_NOT_SENT;
-        }
-
-        if (null !== $report) {
-            return match ((string) ($report['state'] ?? '')) {
-                'delivered'                          => self::STATUS_DELIVERED,
-                'undelivered', 'expired', 'rejected' => self::STATUS_FAILED,
-                default                              => self::STATUS_SENT,
-            };
-        }
-
-        if (null !== $send) {
-            return true === ($send['sent'] ?? false) ? self::STATUS_SENT : self::STATUS_FAILED;
-        }
-
-        if (null !== $failedReason) {
-            return self::STATUS_FAILED;
-        }
-
-        return $scheduled ? self::STATUS_PENDING : self::STATUS_NOT_SENT;
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     */
-    private function statusOfRow(array $row): string
-    {
-        return self::statusOf(self::metadataOf($row['metadata']), $row['failed_reason'] ?? null, (bool) $row['is_scheduled']);
-    }
-
-    /**
-     * @param array{campaign?: int, template?: int, number?: int, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      */
     private function filtered(array $filters): QueryBuilder
     {
@@ -169,25 +117,24 @@ class SendListReader
             $qb->andWhere('e.campaign_id = :campaignId')->setParameter('campaignId', $filters['campaign']);
         }
 
-        // metadata is PHP-serialized (a:1:{s:7:"infobip";a:..:{s:8:"template";i:5;s:6:"number";i:2;...}})
-        if (isset($filters['template'])) {
-            // A log that failed before the send has no infobip block: the template is the one on the campaign step (see mapRows)
-            $qb->andWhere('(l.metadata LIKE :template OR (l.metadata NOT LIKE :anyTemplate AND e.properties REGEXP :stepTemplate))')
-                ->setParameter('template', '%s:8:"template";i:'.(int) $filters['template'].';%')
-                ->setParameter('anyTemplate', '%s:8:"template";i:%')
-                ->setParameter('stepTemplate', 's:11:"smsTemplate";(i:'.(int) $filters['template'].';|s:[0-9]+:"'.(int) $filters['template'].'";)');
+        foreach (['template' => 's.template_id', 'number' => 's.number_id'] as $key => $column) {
+            if (isset($filters[$key])) {
+                $qb->andWhere($column.' = :'.$key)->setParameter($key, $filters[$key]);
+            }
         }
 
-        if (isset($filters['number'])) {
-            $qb->andWhere('l.metadata LIKE :number')->setParameter('number', '%s:6:"number";i:'.(int) $filters['number'].';%');
+        foreach (['source' => 's.source', 'status' => 's.status'] as $key => $column) {
+            if (isset($filters[$key])) {
+                $qb->andWhere($column.' = :'.$key)->setParameter($key, $filters[$key]);
+            }
         }
 
         if (isset($filters['from'])) {
-            $qb->andWhere('l.date_triggered >= :from')->setParameter('from', $filters['from']->format('Y-m-d H:i:s'));
+            $qb->andWhere('s.date_added >= :from')->setParameter('from', $filters['from']->format('Y-m-d H:i:s'));
         }
 
         if (isset($filters['to'])) {
-            $qb->andWhere('l.date_triggered <= :to')->setParameter('to', $filters['to']->format('Y-m-d H:i:s'));
+            $qb->andWhere('s.date_added <= :to')->setParameter('to', $filters['to']->format('Y-m-d H:i:s'));
         }
 
         $search = trim((string) ($filters['search'] ?? ''));
@@ -198,8 +145,8 @@ class SendListReader
             $qb->setParameter('q', $like);
 
             if ('' !== $digits) {
-                $or[] = 'l.metadata LIKE :phone';
-                $qb->setParameter('phone', '%s:2:"to";s:%:"%'.$digits.'%";%');
+                $or[] = 's.phone LIKE :phone';
+                $qb->setParameter('phone', '%'.$digits.'%');
             }
 
             $qb->andWhere('('.implode(' OR ', $or).')');
@@ -211,13 +158,11 @@ class SendListReader
     private function baseQuery(): QueryBuilder
     {
         return $this->em->getConnection()->createQueryBuilder()
-            ->from(MAUTIC_TABLE_PREFIX.'campaign_lead_event_log', 'l')
-            ->innerJoin('l', MAUTIC_TABLE_PREFIX.'campaign_events', 'e', 'e.id = l.event_id')
-            ->innerJoin('e', MAUTIC_TABLE_PREFIX.'campaigns', 'c', 'c.id = e.campaign_id')
-            ->innerJoin('l', MAUTIC_TABLE_PREFIX.'leads', 'ld', 'ld.id = l.lead_id')
-            ->leftJoin('l', MAUTIC_TABLE_PREFIX.'campaign_lead_event_failed_log', 'fl', 'fl.log_id = l.id')
-            ->where('e.type = :type')
-            ->setParameter('type', CampaignSubscriber::EVENT_TYPE);
+            ->from(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME, 's')
+            ->leftJoin('s', MAUTIC_TABLE_PREFIX.'campaign_lead_event_log', 'l', 'l.id = s.campaign_log_id')
+            ->leftJoin('l', MAUTIC_TABLE_PREFIX.'campaign_events', 'e', 'e.id = l.event_id')
+            ->leftJoin('e', MAUTIC_TABLE_PREFIX.'campaigns', 'c', 'c.id = e.campaign_id')
+            ->leftJoin('s', MAUTIC_TABLE_PREFIX.'leads', 'ld', 'ld.id = s.lead_id');
     }
 
     /**
@@ -232,32 +177,31 @@ class SendListReader
         $items     = [];
 
         foreach ($rows as $row) {
-            $metadata = self::metadataOf($row['metadata']);
-            $send     = is_array($metadata['infobip'] ?? null) ? $metadata['infobip'] : [];
-            $report   = is_array($metadata['infobip_report'] ?? null) ? $metadata['infobip_report'] : [];
-            $status   = $this->statusOfRow($row);
-            // A log that failed before the send (template deleted, ...) has no block: the template is still on the campaign step.
-            $template = isset($send['template']) ? (int) $send['template'] : $this->templateOfProperties((string) $row['properties']);
-            $number   = isset($send['number']) ? (int) $send['number'] : null;
+            $template = isset($row['template_id']) ? (int) $row['template_id'] : null;
+            $number   = isset($row['number_id']) ? (int) $row['number_id'] : null;
             $contact  = trim(((string) $row['firstname']).' '.((string) $row['lastname']));
+            $report   = json_decode((string) $row['report'], true);
+            $history  = json_decode((string) $row['history'], true);
 
             $items[] = [
                 'id'           => (int) $row['id'],
-                'date'         => $this->date($row['date_triggered']),
-                'campaignId'   => (int) $row['campaign_id'],
-                'campaignName' => $this->campaignName((int) $row['campaign_id'], (string) $row['campaign_name']),
-                'contactId'    => (int) $row['lead_id'],
-                'contactName'  => '' !== $contact ? $contact : ('' !== trim((string) $row['email']) ? (string) $row['email'] : '#'.$row['lead_id']),
-                'phone'        => (string) ($send['to'] ?? ''),
+                'date'         => $this->date($row['date_added']),
+                'source'       => $this->sourceLabel((string) $row['source']),
+                'campaignId'   => isset($row['campaign_id']) ? (int) $row['campaign_id'] : null,
+                'campaignName' => isset($row['campaign_id']) ? $this->campaignName((int) $row['campaign_id'], (string) $row['campaign_name']) : '-',
+                'contactId'    => isset($row['lead_id']) ? (int) $row['lead_id'] : null,
+                'contactName'  => isset($row['lead_id']) ? ('' !== $contact ? $contact : ('' !== trim((string) $row['email']) ? (string) $row['email'] : '#'.$row['lead_id'])) : '-',
+                'phone'        => (string) $row['phone'],
                 'templateId'   => $template,
                 'templateName' => null === $template ? '-' : ($templates[$template] ?? '#'.$template),
                 'numberId'     => $number,
                 'numberName'   => null === $number ? '-' : ($numbers[$number] ?? '#'.$number),
-                'status'       => $status,
-                'error'        => $this->errorText($status, $send, $report, $row['failed_reason'] ?? null),
-                'text'         => (string) ($send['text'] ?? ''),
-                'metadata'     => $metadata,
-                'history'      => $this->history($row, $send, $report, $status),
+                'status'       => (string) $row['status'],
+                'error'        => $this->errorText((string) $row['status'], (string) $row['error_code'], (string) $row['error']),
+                'text'         => (string) $row['text'],
+                'messageId'    => (string) $row['message_id'],
+                'report'       => is_array($report) ? $report : [],
+                'history'      => array_map(fn (array $entry): array => ['status' => (string) $entry['status'], 'date' => $this->date($entry['date'] ?? null), 'note' => (string) ($entry['note'] ?? '')], is_array($history) ? array_values(array_filter($history, 'is_array')) : []),
             ];
         }
 
@@ -265,60 +209,29 @@ class SendListReader
     }
 
     /**
-     * The failure in Portuguese when we know the Infobip error name (Service/InfobipErrorCodes), else the description Infobip gave, else
-     * what our own send recorded, else the reason Mautic's failed log holds. Empty when there is no failure.
-     *
-     * @param array<string, mixed> $send
-     * @param array<string, mixed> $report
+     * 'infobip' (the campaign action) and 'n8n-dispatch' have a name; another caller shows as it called itself.
      */
-    private function errorText(string $status, array $send, array $report, ?string $failedReason): string
+    private function sourceLabel(string $source): string
+    {
+        $key  = 'mautic.infobip.send.source.'.$source;
+        $text = $this->translator->trans($key);
+
+        return $text !== $key ? $text : $source;
+    }
+
+    /**
+     * The failure in Portuguese when we know the Infobip error name (Service/InfobipErrorCodes), else the description Infobip gave
+     * or what the send recorded. Empty when there is no failure.
+     */
+    private function errorText(string $status, string $code, string $error): string
     {
         if (self::STATUS_FAILED !== $status) {
             return '';
         }
 
-        $name = (string) ($report['error'] ?? '');
-        $key  = '' !== $name ? InfobipErrorCodes::textKey($name) : null;
+        $key = '' !== $code ? InfobipErrorCodes::textKey($code) : null;
 
-        if (null !== $key) {
-            return $this->translator->trans($key);
-        }
-
-        foreach ([$report['description'] ?? '', $report['status'] ?? '', $name, $send['error'] ?? '', $failedReason ?? ''] as $text) {
-            if ('' !== trim((string) $text)) {
-                return (string) $text;
-            }
-        }
-
-        return '';
-    }
-
-    /**
-     * The life of the send, oldest first: what the log recorded at the step, then the delivery report (Infobip only reports the last state).
-     *
-     * @param array<string, mixed> $row
-     * @param array<string, mixed> $send
-     * @param array<string, mixed> $report
-     *
-     * @return list<array{status: string, date: string, note: string}>
-     */
-    private function history(array $row, array $send, array $report, string $status): array
-    {
-        if (self::STATUS_PENDING === $status) {
-            return [['status' => self::STATUS_PENDING, 'date' => $this->date($row['trigger_date']), 'note' => '']];
-        }
-
-        $history = [];
-        $first = self::STATUS_NOT_SENT === $status ? self::STATUS_NOT_SENT : (true === ($send['sent'] ?? false) ? self::STATUS_SENT : self::STATUS_FAILED);
-        if ([] !== $send || self::STATUS_FAILED === $status) {
-            $history[] = ['status' => $first, 'date' => $this->date($row['date_triggered']), 'note' => (string) ($send['messageId'] ?? '')];
-        }
-
-        if ([] !== $report) {
-            $history[] = ['status' => $status, 'date' => $this->date($report['doneAt'] ?? null), 'note' => (string) ($report['status'] ?? '')];
-        }
-
-        return $history;
+        return null !== $key ? $this->translator->trans($key) : ('' !== $error ? $error : $code);
     }
 
     private function date(mixed $utc): string
@@ -335,24 +248,6 @@ class SendListReader
 
         // dd/mm/yyyy hh:mm in Portuguese, like the dates of the other Mautic screens in this system; ISO elsewhere.
         return $helper->toLocalString(str_starts_with($this->translator->getLocale(), 'pt') ? 'd/m/Y H:i' : 'Y-m-d H:i');
-    }
-
-    private function templateOfProperties(string $properties): ?int
-    {
-        $data = @unserialize($properties, ['allowed_classes' => false]);
-        $id   = is_array($data) ? (int) ($data['smsTemplate'] ?? 0) : 0;
-
-        return $id > 0 ? $id : null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function metadataOf(mixed $raw): array
-    {
-        $data = is_string($raw) && '' !== $raw ? @unserialize($raw, ['allowed_classes' => false]) : (is_array($raw) ? $raw : null);
-
-        return is_array($data) ? $data : [];
     }
 
     /**

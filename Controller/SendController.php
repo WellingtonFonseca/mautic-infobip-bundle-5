@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Infobip > SMS sends: the table of messages the "Send SMS (Infobip)" campaign action made, with the delivery status, and the
+ * Infobip > SMS sends: the table of the messages the plugin sent for any caller (campaign action, n8n dispatch, ...), with the delivery status, and the
  * details modal of each. Read-only; routes mautic_infobip.send_index/_details (Config/config.php), views in Resources/views/Send.
  */
 class SendController extends CommonController
@@ -49,8 +49,6 @@ class SendController extends CommonController
             'viewParameters' => [
                 'items'       => $result['items'],
                 'totalItems'  => $result['total'],
-                'capped'      => $result['capped'],
-                'scanLimit'   => SendListReader::STATUS_SCAN_LIMIT,
                 'page'        => max(1, $page),
                 'limit'       => $limit,
                 'tmpl'        => $request->get('tmpl', 'index'),
@@ -92,7 +90,7 @@ class SendController extends CommonController
     /**
      * @param array<string, mixed> $query
      *
-     * @return array{campaign?: int, template?: int, number?: int, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string}
+     * @return array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string}
      */
     private function filtersOf(array $query, \DateTimeZone $zone): array
     {
@@ -102,6 +100,10 @@ class SendController extends CommonController
             if ((int) ($query[$key] ?? 0) > 0) {
                 $filters[$key] = (int) $query[$key];
             }
+        }
+
+        if (is_string($query['source'] ?? null) && '' !== trim($query['source'])) {
+            $filters['source'] = mb_substr(trim($query['source']), 0, 64);
         }
 
         if (is_string($query['status'] ?? null) && in_array($query['status'], SendListReader::STATUSES, true)) {

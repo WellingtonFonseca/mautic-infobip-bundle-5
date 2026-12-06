@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Factory\MauticFactory;
 use Mautic\PluginBundle\Bundle\PluginBundleBase;
 use Mautic\PluginBundle\Entity\Plugin;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 
 class MauticInfobipBundle extends PluginBundleBase
@@ -51,6 +52,62 @@ class MauticInfobipBundle extends PluginBundleBase
         // 0.11.0: the table of the SMS templates, for an install that had the plugin before it.
         if (!empty($metadata[InfobipSmsTemplate::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsTemplate::TABLE_NAME))) {
             self::installPluginSchema([$metadata[InfobipSmsTemplate::class]], $factory);
+        }
+
+        // 0.13.0: the plugin's own send log. The sends the campaign action logged before it are copied in, so the screen keeps them.
+        if (!empty($metadata[InfobipSmsSend::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME))) {
+            self::installPluginSchema([$metadata[InfobipSmsSend::class]], $factory);
+            self::backfillSends($factory->getDatabase());
+        }
+    }
+
+    /**
+     * Copies the campaign logs of the "Enviar SMS (Infobip)" action into the send log (once, right after the table is created).
+     * The metadata of a log is PHP-serialized: infobip (the send) and infobip_report (the delivery report).
+     */
+    private static function backfillSends(\Doctrine\DBAL\Connection $connection): void
+    {
+        $table = MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME;
+        $rows  = $connection->fetchAllAssociative(
+            'SELECT l.id, l.lead_id, l.date_triggered, l.metadata, e.properties FROM '.MAUTIC_TABLE_PREFIX.'campaign_lead_event_log l INNER JOIN '.MAUTIC_TABLE_PREFIX.'campaign_events e ON e.id = l.event_id WHERE e.type = ? AND l.metadata LIKE ?',
+            ['infobip.sms.send', '%"infobip"%']
+        );
+
+        foreach ($rows as $row) {
+            $metadata = @unserialize((string) $row['metadata'], ['allowed_classes' => false]);
+            $send     = is_array($metadata) && is_array($metadata['infobip'] ?? null) ? $metadata['infobip'] : null;
+
+            if (null === $send) {
+                continue;
+            }
+
+            $report = is_array($metadata['infobip_report'] ?? null) ? $metadata['infobip_report'] : [];
+            $state  = (string) ($report['state'] ?? '');
+            $status = in_array($send['status'] ?? null, ['test', 'paused'], true) ? InfobipSmsSend::STATUS_NOT_SENT : match (true) {
+                [] !== $report && 'delivered' === $state                                   => InfobipSmsSend::STATUS_DELIVERED,
+                [] !== $report && in_array($state, ['undelivered', 'expired', 'rejected'], true) => InfobipSmsSend::STATUS_FAILED,
+                true === ($send['sent'] ?? false)                                          => InfobipSmsSend::STATUS_SENT,
+                default                                                                    => InfobipSmsSend::STATUS_FAILED,
+            };
+            $date = (string) $row['date_triggered'];
+
+            $connection->insert($table, [
+                'source'          => InfobipSmsSend::SOURCE_INFOBIP,
+                'lead_id'         => (int) $row['lead_id'],
+                'number_id'       => isset($send['number']) ? (int) $send['number'] : null,
+                'template_id'     => isset($send['template']) ? (int) $send['template'] : null,
+                'campaign_log_id' => (int) $row['id'],
+                'phone'           => (string) ($send['to'] ?? ''),
+                'text'            => (string) ($send['text'] ?? ''),
+                'message_id'      => isset($send['messageId']) ? (string) $send['messageId'] : null,
+                'status'          => $status,
+                'error'           => InfobipSmsSend::STATUS_FAILED === $status ? (string) ($report['description'] ?? $send['error'] ?? '') : null,
+                'error_code'      => InfobipSmsSend::STATUS_FAILED === $status && isset($report['error']) ? (string) $report['error'] : null,
+                'history'         => json_encode([['status' => InfobipSmsSend::STATUS_NOT_SENT === $status ? $status : (true === ($send['sent'] ?? false) ? InfobipSmsSend::STATUS_SENT : InfobipSmsSend::STATUS_FAILED), 'date' => $date, 'note' => (string) ($send['messageId'] ?? '')]]),
+                'report'          => json_encode($report),
+                'date_added'      => $date,
+                'date_modified'   => $date,
+            ]);
         }
     }
 }

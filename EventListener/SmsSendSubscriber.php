@@ -8,11 +8,12 @@ use Mautic\CampaignBundle\Event\PendingEvent;
 use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 use MauticPlugin\MauticInfobipBundle\InfobipEvents;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
-use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\SmsTemplateText;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -21,21 +22,22 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Runs the "Enviar SMS (Infobip)" campaign action for a batch of contacts.
  *
  * Status of the step: 'test' and 'paused' send nothing, they leave on each log what would have gone out (and pass the step);
- * 'production' sends through InfobipClient::sendSms() from the number of the template. A contact on Do Not Contact (sms) passes
+ * 'production' sends through InfobipSmsSender (the plugin's send log) from the number of the template. A contact on Do Not Contact (sms) passes
  * with the reason, as core does (a failed step would be retried); a contact with no phone, a refused message or a template or
  * number that is gone fails that contact only.
  *
- * The template is read on every run, so an edit reaches every campaign that uses it. callbackData of the message is
- * CALLBACK_PREFIX + the id of the campaign log: the delivery report (ReportController) comes back to SmsReportSubscriber with it.
+ * The template is read on every run, so an edit reaches every campaign that uses it. The send log row holds the campaign log id; the
+ * delivery report (ReportController) updates the row and is written back on the log (SmsReportProcessor).
  */
 class SmsSendSubscriber implements EventSubscriberInterface
 {
+    /** callbackData of the messages sent before the send log existed (ibsms:<campaign log id>): their reports are still read. */
     public const CALLBACK_PREFIX = 'ibsms:';
 
     public function __construct(
         private readonly InfobipSmsTemplateModel $templateModel,
         private readonly InfobipNumberModel $numberModel,
-        private readonly InfobipClient $client,
+        private readonly InfobipSmsSender $sender,
         private readonly DncModel $dncModel,
         private readonly TranslatorInterface $translator,
     ) {
@@ -75,7 +77,10 @@ class SmsSendSubscriber implements EventSubscriberInterface
             $text    = SmsTemplateText::fill((string) $template->getText(), $this->resolve($variables, $contact));
             $summary = ['status' => $status, 'template' => $template->getId(), 'number' => $template->getInfobipNumberId(), 'to' => $phone, 'text' => $text];
 
+            $context = ['source' => InfobipSmsSend::SOURCE_INFOBIP, 'campaignLogId' => $log->getId(), 'templateId' => $template->getId()];
+
             if ('test' === $status || 'paused' === $status) {
+                $this->sender->recordNotSent($number, $contact->getId(), $phone, $text, $context);
                 $log->appendToMetadata(['infobip' => $summary + ['sent' => false]]);
                 $event->pass($log);
 
@@ -106,7 +111,7 @@ class SmsSendSubscriber implements EventSubscriberInterface
                 continue;
             }
 
-            $answer = $this->client->sendSms($number, $phone, $text, self::CALLBACK_PREFIX.$log->getId());
+            $answer = $this->sender->send($number, $contact->getId(), $phone, $text, $context);
             $log->appendToMetadata(['infobip' => $summary + ['sent' => $answer['accepted'], 'messageId' => $answer['messageId'], 'error' => $answer['error']]]);
 
             if ($answer['accepted']) {
