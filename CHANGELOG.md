@@ -4,6 +4,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-12-05
 <!-- v0.11.0 -->
+<!-- v0.12.0 -->
 - Nova tela Infobip > Disparos SMS: lista os SMS da ação de campanha com data, contato, telefone, campanha, template, número, status (Pendente, Enviado, Entregue, Falhou, Não enviado) e erro; filtros por contato, campanha, status, template, número e período; os detalhes mostram a mensagem, o ID na Infobip e o histórico de status; permissão Disparos SMS em Configurações > Funções
 - Nova tela Infobip > Templates SMS: cadastre templates de SMS próprios da Infobip, com o número (Router) que envia e texto com variáveis {{1}}, {{2}}... e a origem de cada uma (texto fixo ou campo do contato)
 - Na tela do template, a aba Campanhas mostra quais campanhas o usam; também há ativar/desativar na lista e a permissão Templates SMS em Configurações > Funções
