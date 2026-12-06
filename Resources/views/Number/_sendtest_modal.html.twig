@@ -21,8 +21,22 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-infobip-sendtest="{{ path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}) }}" data-text-sending="{{ 'mautic.infobip.number.sendtest.sending'|trans }}">{{ 'mautic.infobip.number.sendtest.send'|trans }}<i class="ri-send-plane-line"></i></button>
-                <button type="button" class="btn btn-tertiary btn-cancel" data-dismiss="modal">{{ 'mautic.infobip.number.sendtest.close'|trans }}<i class="ri-close-line"></i></button>
+                {% include '@MauticCore/Helper/button.html.twig' with {
+                    buttons: [
+                        {
+                            variant    : 'primary',
+                            label      : 'mautic.infobip.number.sendtest.send'|trans,
+                            icon       : 'ri-send-plane-line',
+                            attributes : {'type': 'button', 'id': 'infobip-sendtest-send', 'data-infobip-sendtest': path('mautic_infobip.number_action', {'objectAction': 'sendTest', 'objectId': number.getId()}), 'data-text-sending': 'mautic.infobip.number.sendtest.sending'|trans},
+                        },
+                        {
+                            variant    : 'tertiary',
+                            label      : 'mautic.infobip.number.sendtest.close'|trans,
+                            icon       : 'ri-close-line',
+                            attributes : {'type': 'button', 'id': 'infobip-sendtest-close', 'data-dismiss': 'modal'},
+                        },
+                    ],
+                } only %}
             </div>
             <div id="infobip-sendtest-result" class="modal-body hide" role="status" aria-live="polite"></div>
         </div>
