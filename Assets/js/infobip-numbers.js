@@ -153,7 +153,8 @@
 
         body.append('phone', document.getElementById('infobip-sendtest-phone').value);
         button.disabled = true;
-        button.textContent = button.getAttribute('data-text-sending');
+        // Loading state: the button stays "Send", disabled, its icon is the spinner.
+        button.querySelector('i').className = 'ri-loader-4-line ri-spin';
         show('info', '…');
 
         window.fetch(button.getAttribute('data-infobip-sendtest'), {
