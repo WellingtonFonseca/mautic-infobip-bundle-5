@@ -1,18 +1,8 @@
 {#
-  "Test HSM" of the saved number (edit page): the button opens this modal (static: only the X and "Close" close it). Phone + the fixed
+  "Test HSM" of the saved number (edit page): the button (next to "Test connection", _test_button.html.twig) opens this modal (static: only the X and "Close" close it). Phone + the fixed
   message (readonly, copyable); "Send" posts to the url (NumberController::sendTestAction) and Assets/js/infobip-numbers.js writes
   the answer into #infobip-sendtest-result, below the body. Needs: number.
 #}
-{% include '@MauticCore/Helper/button.html.twig' with {
-    buttons: [
-        {
-            variant    : 'primary',
-            label      : 'mautic.infobip.number.sendtest.button'|trans,
-            icon       : 'ri-message-2-line',
-            attributes : {'type': 'button', 'data-toggle': 'modal', 'data-target': '#infobip-sendtest-modal'},
-        },
-    ],
-} only %}
 <div class="modal fade" id="infobip-sendtest-modal" tabindex="-1" role="dialog" data-backdrop="static" data-keyboard="false" aria-labelledby="infobip-sendtest-title">
     <div class="modal-dialog" role="document">
         <div class="modal-content">

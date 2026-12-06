@@ -1,5 +1,5 @@
 {#
-  "Test connection" of the saved number (edit page): core's primary button, as Save. Assets/js/infobip-numbers.js posts to the url and
+  "Test connection" and "Test HSM" (opens _sendtest_modal.html.twig) of the saved number (edit page): core's primary button, as Save. Assets/js/infobip-numbers.js posts to the url and
   writes the answer, in an alert, into #infobip-test-result (a full-width row below, in form.html.twig). Needs: number.
 #}
 {% include '@MauticCore/Helper/button.html.twig' with {
@@ -9,6 +9,12 @@
             label      : 'mautic.infobip.number.test.button'|trans,
             icon       : 'ri-plug-line',
             attributes : {'type': 'button', 'data-infobip-test': path('mautic_infobip.number_action', {'objectAction': 'test', 'objectId': number.getId()})},
+        },
+        {
+            variant    : 'primary',
+            label      : 'mautic.infobip.number.sendtest.button'|trans,
+            icon       : 'ri-message-2-line',
+            attributes : {'type': 'button', 'data-toggle': 'modal', 'data-target': '#infobip-sendtest-modal'},
         },
     ],
 } only %}
