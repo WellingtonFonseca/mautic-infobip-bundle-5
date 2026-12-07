@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticInfobipBundle\Tests\Unit\EventListener;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CampaignBundle\Entity\Event;
 use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\CampaignBundle\Event\PendingEvent;
@@ -17,6 +18,7 @@ use MauticPlugin\MauticInfobipBundle\EventListener\SmsSendSubscriber;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -63,7 +65,7 @@ class SmsSendSubscriberTest extends TestCase
         $this->event->method('getContacts')->willReturn([77 => $this->contact]);
         $this->event->method('getPending')->willReturn(new ArrayCollection([77 => $this->log]));
 
-        (new SmsSendSubscriber($this->templateModel, $this->numberModel, $this->client, $this->dnc, $translator))->onSmsSend($this->event);
+        (new SmsSendSubscriber($this->templateModel, $this->numberModel, new InfobipSmsSender($this->createMock(EntityManagerInterface::class), $this->client), $this->dnc, $translator))->onSmsSend($this->event);
     }
 
     private function template(): InfobipSmsTemplate
@@ -89,8 +91,8 @@ class SmsSendSubscriberTest extends TestCase
     {
         $number = $this->number();
         $this->client->expects($this->once())->method('sendSms')
-            ->with($number, '5511988887777', 'Oi Ana, codigo X1', 'ibsms:77')
-            ->willReturn(['accepted' => true, 'messageId' => 'm1', 'error' => null]);
+            ->with($number, '5511988887777', 'Oi Ana, codigo X1', $this->stringStartsWith('ibs:'))
+            ->willReturn(['accepted' => true, 'messageId' => 'm1', 'error' => null, 'request' => '{}', 'response' => '{}']);
         $this->log->expects($this->once())->method('appendToMetadata')
             ->with($this->callback(static fn (array $m): bool => true === $m['infobip']['sent'] && 'm1' === $m['infobip']['messageId']));
 
@@ -125,7 +127,7 @@ class SmsSendSubscriberTest extends TestCase
 
     public function testRefusedMessageFailsTheContact(): void
     {
-        $this->client->method('sendSms')->willReturn(['accepted' => false, 'messageId' => null, 'error' => 'bad number']);
+        $this->client->method('sendSms')->willReturn(['accepted' => false, 'messageId' => null, 'error' => 'bad number', 'code' => null, 'request' => '{}', 'response' => '{}']);
         $this->event->expects($this->once())->method('fail')->with($this->log, 'bad number');
         $this->event->expects($this->never())->method('pass');
         $this->fire('production', $this->template(), $this->number());
