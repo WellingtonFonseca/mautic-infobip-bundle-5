@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-07
+<!-- v0.14.1 -->
 - Na coluna Origem, os disparos feitos via n8n agora aparecem como N8N Dispatch
 
 ## 2026-12-06
