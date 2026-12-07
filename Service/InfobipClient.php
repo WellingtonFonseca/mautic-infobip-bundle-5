@@ -52,10 +52,6 @@ class InfobipClient
 
         $origin = $this->origin($number);
 
-        // The body only: the Authorization header is never part of what is kept.
-        $payload = ['messages' => [$this->messageBody($number, $to, $text, $callbackData)]];
-        $request = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
         try {
             $response = (new Client(['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))->request(
                 'GET',
@@ -186,6 +182,10 @@ class InfobipClient
         if (!$number->isAllowed('send')) {
             return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'send not enabled for this key (run "Test connection" on the number)', 'response' => '', 'code' => null];
         }
+
+        // The body only: the Authorization header is never part of what is kept.
+        $payload = ['messages' => [$this->messageBody($number, $to, $text, $callbackData)]];
+        $request = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         try {
             $response = (new Client(['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))->request(
