@@ -187,6 +187,12 @@ class InfobipClient
         $payload = ['messages' => [$this->messageBody($number, $to, $text, $callbackData)]];
         $request = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
+        // The report token is a secret (it authenticates the webhook): the kept copy never carries it.
+        $token = (string) $number->getReportToken();
+        if ('' !== $token) {
+            $request = str_replace([$token, rawurlencode($token)], '***', $request);
+        }
+
         try {
             $response = (new Client(['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))->request(
                 'POST',
