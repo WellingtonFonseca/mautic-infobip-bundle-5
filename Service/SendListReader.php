@@ -58,6 +58,26 @@ class SendListReader
     }
 
     /**
+     * Every send that matches, newest first, read in blocks so a long period does not fill the memory.
+     *
+     * @param array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     *
+     * @return \Generator<int, SendRow>
+     */
+    public function export(array $filters, int $block = 500): \Generator
+    {
+        for ($page = 1;; ++$page) {
+            $items = $this->search($filters, $page, $block)['items'];
+
+            yield from $items;
+
+            if (count($items) < $block) {
+                return;
+            }
+        }
+    }
+
+    /**
      * @return SendRow|null
      */
     public function find(int $id): ?array

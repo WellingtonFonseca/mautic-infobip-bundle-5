@@ -9,10 +9,12 @@ use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\MauticInfobipBundle\Service\SendListReader;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Infobip > SMS sends: the table of the messages the plugin sent for any caller (campaign action, n8n dispatch, ...), with the delivery status, and the
- * details modal of each. Read-only; routes mautic_infobip.send_index/_details (Config/config.php), views in Resources/views/Send.
+ * details modal of each. Read-only; routes mautic_infobip.send_index/_details/_export (Config/config.php), views in Resources/views/Send.
  */
 class SendController extends CommonController
 {
@@ -21,7 +23,10 @@ class SendController extends CommonController
     /** Who sees the screen and its details (the menu in Config/config.php asks for the same). A send has no owner, so only "view other" opens it. */
     private const PERMISSIONS = ['infobip:sends:viewother'];
 
-    public function indexAction(Request $request, SendListReader $reader, CoreParametersHelper $params, int $page = 1): Response
+    /** The date typed in the filter fields, per language (the date picker of the Mautic pattern uses the same format). */
+    private const DATE_FORMATS = ['pt_BR' => 'd/m/Y', 'en' => 'm/d/Y', 'en_GB' => 'd/m/Y'];
+
+    public function indexAction(Request $request, SendListReader $reader, CoreParametersHelper $params, TranslatorInterface $translator, int $page = 1): Response
     {
         if (!$this->security->isGranted(self::PERMISSIONS, 'MATCH_ONE')) {
             return $this->accessDenied();
@@ -34,8 +39,9 @@ class SendController extends CommonController
         $limit = $limit > 0 ? $limit : self::DEFAULT_LIMIT;
 
         $zone    = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
-        $filters = $this->filtersOf($request->query->all(), $zone);
-        $query   = $this->queryOf($filters, $zone);
+        $format  = $this->dateFormat($translator->getLocale());
+        $filters = $this->filtersOf($request->query->all(), $zone, $format);
+        $query   = $this->queryOf($filters, $zone, $format);
         $result  = $reader->search($filters, $page, $limit);
 
         // A page past the end (rows gone, the filters or the limit changed) goes back to the last one.
@@ -53,6 +59,7 @@ class SendController extends CommonController
                 'limit'       => $limit,
                 'tmpl'        => $request->get('tmpl', 'index'),
                 'filters'     => $query,
+                'dateFormat'  => $format,
                 'hasFilters'  => [] !== $query,
                 'queryString' => [] === $query ? '' : '&'.http_build_query($query),
                 'options'     => $reader->filterOptions(),
@@ -88,11 +95,57 @@ class SendController extends CommonController
     }
 
     /**
+     * Downloads every send that matches the filters of the screen (no paging) as CSV, with the columns of the table.
+     */
+    public function exportAction(Request $request, SendListReader $reader, CoreParametersHelper $params, TranslatorInterface $translator): Response
+    {
+        if (!$this->security->isGranted(self::PERMISSIONS, 'MATCH_ONE')) {
+            return $this->accessDenied();
+        }
+
+        $zone    = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
+        $filters = $this->filtersOf($request->query->all(), $zone, $this->dateFormat($translator->getLocale()));
+        $columns = ['date', 'status', 'source', 'number', 'campaign', 'template', 'contact', 'phone', 'error'];
+
+        $response = new StreamedResponse(function () use ($reader, $filters, $columns, $translator): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(static fn (string $column): string => $translator->trans('mautic.infobip.send.column.'.$column), $columns), ',', '"', '');
+
+            foreach ($reader->export($filters) as $send) {
+                $send['status'] = $translator->trans('mautic.infobip.send.status.'.$send['status']);
+                $send['number'] = $send['numberName'];
+                $send['campaign'] = $send['campaignName'];
+                $send['template'] = $send['templateName'];
+                $send['contact'] = $send['contactName'];
+                fputcsv($out, array_map(static fn (string $column): string => self::csvCell((string) $send[$column]), $columns), ',', '"', '');
+            }
+
+            fclose($out);
+        });
+        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
+        $response->headers->set('Content-Disposition', 'attachment; filename="infobip-sends-'.gmdate('Ymd-His').'.csv"');
+
+        return $response;
+    }
+
+    /** A cell that starts like a formula would run in a spreadsheet; the apostrophe keeps it text. */
+    private static function csvCell(string $value): string
+    {
+        return '' !== $value && str_contains("=+-@\t\r", $value[0]) ? "'".$value : $value;
+    }
+
+    private function dateFormat(string $locale): string
+    {
+        return self::DATE_FORMATS[$locale] ?? self::DATE_FORMATS[explode('_', $locale)[0]] ?? self::DATE_FORMATS['pt_BR'];
+    }
+
+    /**
      * @param array<string, mixed> $query
      *
      * @return array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string}
      */
-    private function filtersOf(array $query, \DateTimeZone $zone): array
+    private function filtersOf(array $query, \DateTimeZone $zone, string $format): array
     {
         $filters = [];
 
@@ -114,12 +167,19 @@ class SendController extends CommonController
             $filters['search'] = trim($query['search']);
         }
 
-        // Typed in the browser's date field (Y-m-d), in the system time zone; the log dates are UTC.
+        // Typed in the date picker (the language's format; Y-m-d is still accepted), in the system time zone; the log dates are UTC.
         foreach (['from' => '00:00:00', 'to' => '23:59:59'] as $key => $time) {
-            $day = is_string($query[$key] ?? null) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $query[$key], $zone) : false;
+            $text = is_string($query[$key] ?? null) ? trim($query[$key]) : '';
+            $day  = false;
 
-            if (false !== $day && $day->format('Y-m-d') === $query[$key]) {
-                $filters[$key] = $day->modify($time)->setTimezone(new \DateTimeZone('UTC'));
+            foreach ([$format, 'Y-m-d'] as $try) {
+                $day = '' === $text ? false : \DateTimeImmutable::createFromFormat('!'.$try, $text, $zone);
+
+                if (false !== $day && $day->format($try) === $text) {
+                    $filters[$key] = $day->modify($time)->setTimezone(new \DateTimeZone('UTC'));
+
+                    break;
+                }
             }
         }
 
@@ -133,12 +193,12 @@ class SendController extends CommonController
      *
      * @return array<string, int|string>
      */
-    private function queryOf(array $filters, \DateTimeZone $zone): array
+    private function queryOf(array $filters, \DateTimeZone $zone, string $format): array
     {
         $query = [];
 
         foreach ($filters as $key => $value) {
-            $query[$key] = $value instanceof \DateTimeImmutable ? $value->setTimezone($zone)->format('Y-m-d') : $value;
+            $query[$key] = $value instanceof \DateTimeImmutable ? $value->setTimezone($zone)->format($format) : $value;
         }
 
         return $query;

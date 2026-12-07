@@ -33,6 +33,10 @@ return [
                 'defaults'     => ['page' => 1],
                 'requirements' => ['page' => '\\d+'],
             ],
+            'mautic_infobip.send_export' => [
+                'path'       => '/infobip/sms-sends/export',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\SendController::exportAction',
+            ],
             'mautic_infobip.send_details' => [
                 'path'         => '/infobip/sms-sends/details/{id}',
                 'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\SendController::detailsAction',
