@@ -7,7 +7,7 @@ use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 return [
     'name'         => 'Infobip',
     'description'  => 'Infobip for Mautic: SMS through the Infobip API.',
-    'version'      => '0.15.1',
+    'version'      => '0.16.0',
     'author'       => 'Wellington Fonseca',
     'routes'       => [
         'main' => [
