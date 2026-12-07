@@ -41,7 +41,8 @@ grupo: Visão geral
 
 - Em Infobip > Disparos SMS você vê os SMS enviados pela ação de campanha Enviar SMS (Infobip).
 - Colunas: data, contato, telefone, campanha, template, número, status e erro. Status: Pendente, Enviado, Entregue (relatório da Infobip), Falhou e Não enviado.
-- Filtros: contato ou telefone, campanha, status, template, número e período (De/Até). A lista tem 30 por página, com seletor.
+- Filtros: contato ou telefone, campanha, status, template, número e período (De/Até). A lista tem 30 por página, com seletor. As datas De/Até usam o seletor de data do Mautic, no formato do idioma (dd/mm/aaaa em português).
+- O botão Exportar, ao lado de Filtrar, baixa um CSV com todos os disparos que combinam com os filtros (sem paginação), com as mesmas colunas da tela.
 - Com filtro de status, a tela olha os 5.000 disparos mais recentes que combinam; se houver mais, um aviso pede para reduzir o período.
 - O botão Detalhes abre o disparo: mensagem, ID da mensagem na Infobip, relatório de entrega, erro e a aba Histórico de status.
 - Permissão: seção Disparos SMS em Configurações > Funções (só ver é usado).
