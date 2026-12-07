@@ -62,6 +62,11 @@ class MauticInfobipBundle extends PluginBundleBase
             // The marker of the account alert that was really dispatched (the cooldown counts only these).
             $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME.' ADD alert_raised_at DATETIME DEFAULT NULL COMMENT \'(DC2Type:datetime_immutable)\'');
         }
+
+        // The body sent to Infobip and the body it answered, kept per send for the details modal.
+        if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME)->hasColumn('request_body')) {
+            $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME.' ADD request_body LONGTEXT DEFAULT NULL, ADD response_body LONGTEXT DEFAULT NULL');
+        }
     }
 
     /**

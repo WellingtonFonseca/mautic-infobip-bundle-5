@@ -61,6 +61,12 @@ class InfobipSmsSend
     /** @var array<string, mixed> the last delivery report, as mapped (state, status, error, description, doneAt) */
     private array $report = [];
 
+    /** The JSON body sent to Infobip (never the Authorization header); null on rows from before it was kept. */
+    private ?string $requestBody = null;
+
+    /** The body Infobip answered (cut at 2000 characters); null on rows from before it was kept. */
+    private ?string $responseBody = null;
+
     private \DateTimeImmutable $dateAdded;
 
     private \DateTimeImmutable $dateModified;
@@ -102,6 +108,8 @@ class InfobipSmsSend
         $builder->addNamedField('errorCode', 'string', 'error_code', true);
         $builder->addNamedField('history', 'json', 'history');
         $builder->addNamedField('report', 'json', 'report');
+        $builder->addNamedField('requestBody', 'text', 'request_body', true);
+        $builder->addNamedField('responseBody', 'text', 'response_body', true);
         $builder->addNamedField('dateAdded', 'datetime_immutable', 'date_added');
         $builder->addNamedField('dateModified', 'datetime_immutable', 'date_modified');
         $builder->addNamedField('alertRaisedAt', 'datetime_immutable', 'alert_raised_at', true);
@@ -255,6 +263,30 @@ class InfobipSmsSend
     public function addHistory(string $status, string $note = '', ?string $date = null): self
     {
         $this->history[] = ['status' => $status, 'date' => $date ?? gmdate('Y-m-d H:i:s'), 'note' => $note];
+
+        return $this;
+    }
+
+    public function getRequestBody(): ?string
+    {
+        return $this->requestBody;
+    }
+
+    public function setRequestBody(?string $requestBody): self
+    {
+        $this->requestBody = '' === (string) $requestBody ? null : $requestBody;
+
+        return $this;
+    }
+
+    public function getResponseBody(): ?string
+    {
+        return $this->responseBody;
+    }
+
+    public function setResponseBody(?string $responseBody): self
+    {
+        $this->responseBody = '' === (string) $responseBody ? null : $responseBody;
 
         return $this;
     }

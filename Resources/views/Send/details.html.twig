@@ -33,6 +33,8 @@
                     {% if report.error|default('') %}
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.report_error'|trans }}</span></td><td>{{ report.error }}{% if report.description|default('') %} - {{ report.description }}{% endif %}</td></tr>
                     {% endif %}
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.request_body'|trans }}</span></td><td>{% if send.requestBody %}<pre class="mb-0" style="white-space: pre-wrap; word-break: break-all;">{{ send.requestBody }}</pre>{% else %}-{% endif %}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.details.response_body'|trans }}</span></td><td>{% if send.responseBody %}<pre class="mb-0" style="white-space: pre-wrap; word-break: break-all;">{{ send.responseBody }}</pre>{% else %}-{% endif %}</td></tr>
                     </tbody>
                 </table>
             </div>

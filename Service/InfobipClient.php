@@ -52,6 +52,10 @@ class InfobipClient
 
         $origin = $this->origin($number);
 
+        // The body only: the Authorization header is never part of what is kept.
+        $payload = ['messages' => [$this->messageBody($number, $to, $text, $callbackData)]];
+        $request = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
         try {
             $response = (new Client(['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false, 'allow_redirects' => false]))->request(
                 'GET',
@@ -166,7 +170,7 @@ class InfobipClient
      * With a token on the number and a site_url, the message carries `notifyUrl` (the report webhook, ReportController) and
      * `callbackData` (what the sender wants back in the report, e.g. its log id).
      *
-     * @return array{accepted: bool, status: ?int, messageId: ?string, error: ?string, response: string, code: ?string}
+     * @return array{accepted: bool, status: ?int, messageId: ?string, error: ?string, response: string, code: ?string, request?: string}
      *
      * `code` is Infobip's status name of a refusal (e.g. REJECTED_NOT_ENOUGH_CREDITS), null when not refused by name.
      */
@@ -189,12 +193,12 @@ class InfobipClient
                 $this->origin($number).self::SEND_PATH,
                 [
                     'headers' => ['Authorization' => 'App '.$key, 'Accept' => 'application/json', 'Content-Type' => 'application/json'],
-                    'json'    => ['messages' => [$this->messageBody($number, $to, $text, $callbackData)]],
+                    'json'    => $payload,
                 ]
             );
         } catch (\Throwable) {
             // The exception text can carry the URL: only a fixed message goes out.
-            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'unreachable', 'response' => '', 'code' => null];
+            return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'unreachable', 'response' => '', 'code' => null, 'request' => $request];
         }
 
         $status = $response->getStatusCode();
@@ -217,6 +221,7 @@ class InfobipClient
             'messageId' => isset($first['messageId']) ? (string) $first['messageId'] : null,
             'error'     => $error,
             'response'  => mb_substr($raw, 0, 2000),
+            'request'   => $request,
             'code'      => !$ok && '' !== (string) ($first['status']['name'] ?? '') ? (string) $first['status']['name'] : null,
         ];
     }

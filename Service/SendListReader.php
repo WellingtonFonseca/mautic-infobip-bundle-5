@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * action, the n8n dispatch, any caller of InfobipSmsSender), newest first. The campaign, when there is one, comes from the campaign
  * log the row points to. Every filter runs in SQL.
  *
- * @phpstan-type SendRow array{id: int, date: string, source: string, campaignId: ?int, campaignName: string, contactId: ?int, contactName: string, phone: string, templateId: ?int, templateName: string, numberId: ?int, numberName: string, status: string, error: string, text: string, messageId: string, report: array<string, mixed>, history: list<array{status: string, date: string, note: string}>}
+ * @phpstan-type SendRow array{id: int, date: string, source: string, campaignId: ?int, campaignName: string, contactId: ?int, contactName: string, phone: string, templateId: ?int, templateName: string, numberId: ?int, numberName: string, status: string, error: string, text: string, messageId: string, requestBody: string, responseBody: string, report: array<string, mixed>, history: list<array{status: string, date: string, note: string}>}
  */
 class SendListReader
 {
@@ -238,12 +238,24 @@ class SendListReader
                 'error'        => $this->errorText((string) $row['status'], (string) $row['error_code'], (string) $row['error']),
                 'text'         => (string) $row['text'],
                 'messageId'    => (string) $row['message_id'],
+                'requestBody'  => $this->prettyJson((string) $row['request_body']),
+                'responseBody' => $this->prettyJson((string) $row['response_body']),
                 'report'       => is_array($report) ? $report : [],
                 'history'      => array_map(fn (array $entry): array => ['status' => (string) $entry['status'], 'date' => $this->date($entry['date'] ?? null), 'note' => (string) ($entry['note'] ?? '')], is_array($history) ? array_values(array_filter($history, 'is_array')) : []),
             ];
         }
 
         return $items;
+    }
+
+    /**
+     * A JSON body pretty-printed; anything that is not JSON (or was cut) comes back as it is. Empty when nothing was kept.
+     */
+    private function prettyJson(string $body): string
+    {
+        $decoded = '' === $body ? null : json_decode($body, true);
+
+        return is_array($decoded) ? (string) json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $body;
     }
 
     /**

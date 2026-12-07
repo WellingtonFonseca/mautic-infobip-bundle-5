@@ -41,7 +41,7 @@ class InfobipSmsSender
 
         $answer = $this->client->sendSms($number, $phone, $text, InfobipSmsSend::CALLBACK_PREFIX.$send->getId());
 
-        $send->setMessageId($answer['messageId'])->setStatus($answer['accepted'] ? InfobipSmsSend::STATUS_SENT : InfobipSmsSend::STATUS_FAILED)->touch();
+        $send->setRequestBody($answer['request'] ?? '')->setResponseBody($answer['response'])->setMessageId($answer['messageId'])->setStatus($answer['accepted'] ? InfobipSmsSend::STATUS_SENT : InfobipSmsSend::STATUS_FAILED)->touch();
 
         if (!$answer['accepted']) {
             $send->setError((string) $answer['error'])->setErrorCode($answer['code']);
