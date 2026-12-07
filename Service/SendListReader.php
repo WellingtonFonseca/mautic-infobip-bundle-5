@@ -66,14 +66,32 @@ class SendListReader
      */
     public function export(array $filters, int $block = 500): \Generator
     {
-        for ($page = 1;; ++$page) {
-            $items = $this->search($filters, $page, $block)['items'];
+        $maxId = (int) $this->filtered($filters)->select('MAX(s.id)')->executeQuery()->fetchOne();
+        $last  = null;
 
-            yield from $items;
+        if (0 === $maxId) {
+            return;
+        }
 
-            if (count($items) < $block) {
+        // Keyset on (date_added, id) under a ceiling of the id seen at the start: sends inserted or deleted meanwhile cannot shift a block.
+        while (true) {
+            $qb = $this->filtered($filters)->select(self::COLUMNS)->andWhere('s.id <= :maxId')->setParameter('maxId', $maxId)
+                ->orderBy('s.date_added', 'DESC')->addOrderBy('s.id', 'DESC')->setMaxResults($block);
+
+            if (null !== $last) {
+                $qb->andWhere('(s.date_added < :lastDate OR (s.date_added = :lastDate AND s.id < :lastId))')
+                    ->setParameter('lastDate', $last['date_added'])->setParameter('lastId', $last['id']);
+            }
+
+            $rows = $qb->executeQuery()->fetchAllAssociative();
+
+            yield from $this->mapRows($rows);
+
+            if (count($rows) < $block) {
                 return;
             }
+
+            $last = end($rows);
         }
     }
 
