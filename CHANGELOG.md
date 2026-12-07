@@ -8,6 +8,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - Na coluna Origem, os disparos feitos via n8n agora aparecem como N8N Dispatch
 - Na tela de Disparos SMS, os campos De/Até usam o seletor de data padrão do Mautic, no formato do idioma
 - Novo botão Exportar, ao lado de Filtrar, baixa em CSV todos os disparos que combinam com os filtros
+- Em Detalhes > aba Disparo, passa a mostrar o body enviado à Infobip e o body de resposta de cada disparo
 
 ## 2026-12-06
 <!-- v0.13.0 -->
