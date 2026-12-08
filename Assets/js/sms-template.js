@@ -50,8 +50,10 @@
 
     function buildRow(name, entry, fields, labels) {
         var source = entry && entry.source === 'field' ? 'field' : 'static';
-        var $row = mQuery('<div class="row infobip-variable-row"></div>').attr('data-name', name);
-        var $name = mQuery('<div class="col-xs-2 infobip-variable-name"></div>').text('{{' + name + '}}');
+        var $row = mQuery('<div class="panel infobip-variable-row infobip-vgrid-row"></div>').attr('data-name', name);
+        var $main = mQuery('<div class="panel-body infobip-vgrid-main"></div>').appendTo($row);
+        var $name = mQuery('<div class="infobip-vgrid-name"><code></code></div>');
+        $name.find('code').text('{{' + name + '}}');
         var $source = mQuery('<select class="form-control infobip-variable-source"></select>')
             .append(mQuery('<option></option>').val('static').text(labels.static))
             .append(mQuery('<option></option>').val('field').text(labels.field))
@@ -73,10 +75,15 @@
         toggle();
         $source.on('change', toggle);
 
-        return $row
-            .append($name)
-            .append(mQuery('<div class="col-xs-3"></div>').append($source))
-            .append(mQuery('<div class="col-xs-7"></div>').append($value).append($field));
+        $main.append($name).append(mQuery('<div class="infobip-vgrid-value"></div>').append($source).append($value).append($field));
+
+        return $row;
+    }
+
+    function buildHead(labels) {
+        return mQuery('<div class="infobip-vgrid-head infobip-vgrid-main"></div>')
+            .append(mQuery('<span class="infobip-vgrid-name"></span>').text(labels.variable))
+            .append(mQuery('<span class="infobip-vgrid-value"></span>').text(labels.value));
     }
 
     function render($text) {
@@ -86,7 +93,9 @@
         var fields = $config.data('fields') || {}, labels = {
             static: $config.data('label-static'),
             field: $config.data('label-field'),
-            pick: $config.data('label-pick')
+            pick: $config.data('label-pick'),
+            variable: $config.data('label-variable'),
+            value: $config.data('label-value')
         };
         var previous = saved($hidden), $anchor = $text.closest('.row');
         var $box = mQuery('#infobip-variable-rows');
@@ -97,9 +106,15 @@
 
         $box.empty();
 
-        placeholders($text.val()).forEach(function (name) {
-            $box.append(buildRow(name, previous[name], fields, labels));
-        });
+        var names = placeholders($text.val());
+
+        if (names.length) {
+            var $grid = mQuery('<div class="infobip-vgrid"></div>').append(buildHead(labels)).appendTo($box);
+
+            names.forEach(function (name) {
+                $grid.append(buildRow(name, previous[name], fields, labels));
+            });
+        }
 
         $box.off('change input').on('change input', function () { sync($box, $hidden); });
         sync($box, $hidden);

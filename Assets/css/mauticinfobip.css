@@ -90,14 +90,44 @@ a[data-infobip-status-action]:hover * {
 }
 
 /* Variable rows of the SMS template form (sms-template.js): one per {{n}} of the text, below the text field. */
-.infobip-variable-row {
-    margin-bottom: 8px;
-}
-
-.infobip-variable-row .infobip-variable-name {
-    padding-top: 7px;
+.infobip-vgrid-head {
+    box-sizing: border-box;
+    padding: 8px 15px;
+    font-size: 14px;
     font-weight: 700;
+    line-height: 1.3846;
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-bottom-width: 0;
+    border-radius: 12px 12px 0 0;
+    background-color: var(--layer-accent);
 }
+.infobip-vgrid-row.panel {
+    margin-bottom: 0;
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-top-width: 0;
+    border-radius: 0;
+}
+.infobip-vgrid-row.panel:last-child {
+    border-radius: 0 0 12px 12px;
+}
+.infobip-vgrid-main {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+}
+.infobip-vgrid-row > .panel-body::before,
+.infobip-vgrid-row > .panel-body::after {
+    display: none;
+}
+.infobip-vgrid-main > * {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0 8px 0 0;
+}
+.infobip-vgrid-name { flex: 0 1 calc(25% - 8px); overflow-wrap: anywhere; }
+.infobip-vgrid-value { flex: 1 1 0; }
+.infobip-vgrid-value > .form-control { margin-bottom: 8px; }
+.infobip-vgrid-value > :last-child { margin-bottom: 0; }
 
 .infobip-sms-alert {
     margin-top: 8px;

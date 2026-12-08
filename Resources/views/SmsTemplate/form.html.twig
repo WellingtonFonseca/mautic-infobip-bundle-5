@@ -114,14 +114,18 @@
                                  data-fields="{{ (contactFields ?? {})|json_encode|e('html_attr') }}"
                                  data-label-static="{{ 'mautic.infobip.smstemplate.variable.static'|trans }}"
                                  data-label-field="{{ 'mautic.infobip.smstemplate.variable.field'|trans }}"
-                                 data-label-pick="{{ 'mautic.infobip.smstemplate.variable.pick'|trans }}"></div>
+                                 data-label-pick="{{ 'mautic.infobip.smstemplate.variable.pick'|trans }}"
+                                 data-label-variable="{{ 'mautic.infobip.smstemplate.variable.column.variable'|trans }}"
+                                 data-label-value="{{ 'mautic.infobip.smstemplate.variable.column.value'|trans }}"></div>
                             {# The .row wrapper matters: sms-template.js inserts the variable rows right after the textarea's closest .row. #}
                             <div class="row">
-                                <div class="form-group col-xs-12{{ form.text.vars.errors|length ? ' has-error' : '' }}">
+                                <div class="form-group col-xs-8{{ form.text.vars.errors|length ? ' has-error' : '' }}">
                                     {{ form_label(form.text) }}
-                                    <div class="alert alert-info">{{ 'mautic.infobip.smstemplate.text.help'|trans }}</div>
                                     {{ form_widget(form.text) }}
                                     {{ form_errors(form.text) }}
+                                </div>
+                                <div class="col-xs-4">
+                                    <div class="alert alert-info">{{ 'mautic.infobip.smstemplate.text.help'|trans }}</div>
                                 </div>
                             </div>
                             {{ form_widget(form.variablesJson) }}
