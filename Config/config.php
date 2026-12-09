@@ -43,6 +43,35 @@ return [
                 'requirements' => ['id' => '\\d+'],
             ],
         ],
+        // REST API (/api/infobip/*): Controller/Api/InfobipApiController, same permissions as the screens.
+        'api' => [
+            'mautic_infobip.api_send' => [
+                'path'       => '/infobip/sms-sends/{id}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendAction',
+                'methods'    => ['GET'],
+            ],
+            'mautic_infobip.api_contact_sends' => [
+                'path'       => '/infobip/contacts/{contactId}/sms-sends',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::contactSendsAction',
+                'methods'    => ['GET'],
+                'requirements' => ['contactId' => '\\d+'],
+            ],
+            'mautic_infobip.api_send_sms' => [
+                'path'       => '/infobip/sms-sends',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendSmsAction',
+                'methods'    => ['POST'],
+            ],
+            'mautic_infobip.api_numbers' => [
+                'path'       => '/infobip/numbers',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::numbersAction',
+                'methods'    => ['GET'],
+            ],
+            'mautic_infobip.api_templates' => [
+                'path'       => '/infobip/sms-templates',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::templatesAction',
+                'methods'    => ['GET'],
+            ],
+        ],
         // Infobip posts the delivery report of each message here; the secret token of the number is the login.
         'public' => [
             'mautic_infobip.sms_report' => [

@@ -41,7 +41,7 @@ class SendListReader
     }
 
     /**
-     * @param array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      *
      * @return array{items: list<SendRow>, total: int}
      */
@@ -60,7 +60,7 @@ class SendListReader
     /**
      * Every send that matches, newest first, read in blocks so a long period does not fill the memory.
      *
-     * @param array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      *
      * @return \Generator<int, SendRow>
      */
@@ -106,6 +106,19 @@ class SendListReader
     }
 
     /**
+     * A send by the id Infobip gave the message (the REST API accepts it where the plugin's own id is not known).
+     *
+     * @return SendRow|null
+     */
+    public function findByMessageId(string $messageId): ?array
+    {
+        $row = $this->baseQuery()->select(self::COLUMNS)->andWhere('s.message_id = :messageId')->setParameter('messageId', $messageId)
+            ->orderBy('s.id', 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
+
+        return false === $row ? null : $this->mapRows([$row])[0];
+    }
+
+    /**
      * What the filter bar offers.
      *
      * @return array{campaigns: array<int, string>, templates: array<int, string>, numbers: array<int, string>, sources: array<string, string>}
@@ -145,7 +158,7 @@ class SendListReader
     }
 
     /**
-     * @param array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      */
     private function filtered(array $filters): QueryBuilder
     {
@@ -155,7 +168,7 @@ class SendListReader
             $qb->andWhere('e.campaign_id = :campaignId')->setParameter('campaignId', $filters['campaign']);
         }
 
-        foreach (['template' => 's.template_id', 'number' => 's.number_id'] as $key => $column) {
+        foreach (['template' => 's.template_id', 'number' => 's.number_id', 'contact' => 's.lead_id'] as $key => $column) {
             if (isset($filters[$key])) {
                 $qb->andWhere($column.' = :'.$key)->setParameter($key, $filters[$key]);
             }
