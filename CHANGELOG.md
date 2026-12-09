@@ -7,6 +7,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.20.0 -->
 <!-- v0.21.0 -->
 <!-- v0.22.0 -->
+- MCP: novas ferramentas de leitura para a IA: ver um número e um template por id, listar números e templates com busca, filtro e paginação, listar disparos de SMS com filtros e ver as opções dos filtros
 - API REST: consultar um número e um template por id (sem chave da API nem token de webhook), com busca, filtro de publicado, ordenação e paginação nas listas de números e templates
 - API REST: listar disparos de SMS com filtros (campanha, template, número, origem, status, busca e período), ver as opções dos filtros e exportar os disparos em CSV
 - Nova API REST em /api/infobip: consultar disparo de SMS por id, listar disparos de um contato, enviar SMS (por padrão só simula, dryRun), listar números e templates
