@@ -6,6 +6,8 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.19.0 -->
 <!-- v0.20.0 -->
 <!-- v0.21.0 -->
+- API REST: consultar um número e um template por id (sem chave da API nem token de webhook), com busca, filtro de publicado, ordenação e paginação nas listas de números e templates
+- API REST: listar disparos de SMS com filtros (campanha, template, número, origem, status, busca e período), ver as opções dos filtros e exportar os disparos em CSV
 - Nova API REST em /api/infobip: consultar disparo de SMS por id, listar disparos de um contato, enviar SMS (por padrão só simula, dryRun), listar números e templates
 - Novas ferramentas MCP para agentes de IA: consultar SMS, listar envios de um contato, enviar SMS (por padrão só simula, dryRun) e listar números e templates; se a Infobip recusar o envio, o resultado traz sent=false, o erro e o sendId do registro
 - Novas receitas (prompts) MCP da Infobip para agentes de IA: infobip-send-sms (escolher número e template, simular com dryRun, mostrar o texto final e só enviar após o sim) e infobip-sms-troubleshoot (investigar SMS que falhou: ver envios do contato, abrir o status e explicar o erro)

@@ -61,5 +61,10 @@ grupo: Visão geral
 - GET /api/infobip/contacts/{contactId}/sms-sends: disparos de um contato, paginados com start e limit.
 - POST /api/infobip/sms-sends: envia um SMS. Campos: number (id do número), contactId, templateId ou text, phone (opcional, troca o celular do contato) e dryRun.
 - dryRun vale true por padrão: mostra o que seria enviado, sem enviar nem gravar nada. Só dryRun=false envia de verdade.
-- GET /api/infobip/numbers: lista os números de SMS.
-- GET /api/infobip/sms-templates: lista os templates de SMS.
+- GET /api/infobip/numbers: lista os números de SMS. Filtros: search, published (0 ou 1), orderBy (name, id, sender, published), orderByDir (asc ou desc), page e limit (máximo 100). A resposta traz total, page, limit e numbers.
+- GET /api/infobip/numbers/{id}: um número, com permissões (ver, editar, excluir), endereços de webhook com o token mascarado e hasApiKey. Nunca devolve a chave da API nem o token do webhook.
+- GET /api/infobip/sms-templates: lista os templates de SMS. Filtros: search, numberId, published (0 ou 1), orderBy (name, id, numberId, published), orderByDir, page e limit (máximo 100).
+- GET /api/infobip/sms-templates/{id}: um template, com variáveis, nome do número e campaignUsages (campanhas que o usam). campaignUsages pode vir null.
+- GET /api/infobip/sms-sends: lista os disparos, paginados com page e limit. Filtros: campaign, template, number, source, status, search, from e to (AAAA-MM-DD, no fuso do sistema).
+- GET /api/infobip/sms-sends/filter-options: opções dos filtros (campanhas, templates, números, origens e status) que o usuário pode ver.
+- GET /api/infobip/sms-sends/export: baixa os disparos em CSV, com os mesmos filtros da lista.
