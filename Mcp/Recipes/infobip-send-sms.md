@@ -1,0 +1,33 @@
+---
+name: infobip-send-sms
+title: Send an SMS to a contact through Infobip
+description: Pick the Infobip number and a template (or text), simulate with infobip_send_sms (dryRun), show the final text, wait for the user's yes, then send for real.
+---
+# Send an SMS to a contact through Infobip
+
+## When to use
+The user asks to send an SMS to one contact through Infobip. One contact per run. WRITES: a real send goes to an external service and cannot be undone.
+
+## You need
+- The contact id (`contactId`) and a phone on that contact, or a `phone` the user gives.
+- A number (sender) and either a published template of that number or a literal text.
+
+## Steps
+1. Call `infobip_list_numbers`. Show `id`, `name`, `sender`. If only one number is published, say you will use it; otherwise ask which one. Remember its `id` as `number`.
+2. Ask: template or free text? For a template call `infobip_list_sms_templates`, keep those whose `numberId` is the chosen number and `published` is true, and show `id`, `name`, `text`. Remember `templateId`. For free text take the exact `text` from the user.
+3. Simulate. Call `infobip_send_sms` with `{"number": <id>, "contactId": <id>, "templateId": <id> or "text": "<text>", "dryRun": true}`. Optional `phone` only when the user asked for another phone. Nothing is sent or recorded.
+4. Show the user, in plain words: the final `text` (template variables already filled), the destination `phone`, the contact and the number (sender). Ask: "Send it? Reply yes or no." Stop and wait. Never send in this same message. Never skip this simulation, even if the user says "just send".
+5. In the user's next message: `no` ends the recipe, nothing was sent. `yes` goes to step 6. Anything unclear: ask again.
+6. Send for real:
+   - If the dryRun answer had a `confirmation` block `{key, expiresAt}`, follow the recipe `confirm-simulation` (the key and `confirm_action`).
+   - Otherwise call `infobip_send_sms` again with the SAME arguments and `"dryRun": false`. Call it once only: each call sends a new SMS.
+7. Read the answer. `sent: true`: tell the user it was sent (`sendId`, `messageId`). `sent: false`: the provider refused; show `error` and run the recipe `infobip-sms-troubleshoot` with the `sendId`.
+
+## Verify
+Call `infobip_get_sms_send` with `{"id": "<sendId>"}` and report its status (`pending` and `sent` are normal right after the send; `delivered` comes later).
+
+## On error
+- Contact under do-not-contact for SMS: the tool refuses. Tell the user; do not try another way around it.
+- No phone on the contact: ask the user for a phone and repeat from step 3.
+- Permission error (edit on the number, view on contact or template): tell the user which access is missing.
+- Template does not belong to the number or is not published: pick another from step 2.
