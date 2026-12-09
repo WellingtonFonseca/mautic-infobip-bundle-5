@@ -45,9 +45,9 @@ class SendListReader
      *
      * @return array{items: list<SendRow>, total: int}
      */
-    public function search(array $filters, int $page, int $limit): array
+    public function search(array $filters, int $page, int $limit, ?int $offset = null): array
     {
-        $offset = max(0, ($page - 1) * $limit);
+        $offset = max(0, $offset ?? ($page - 1) * $limit);
         $total  = (int) $this->filtered($filters)->select('COUNT(s.id)')->executeQuery()->fetchOne();
         $rows   = $this->filtered($filters)->select(self::COLUMNS)
             ->orderBy('s.date_added', 'DESC')->addOrderBy('s.id', 'DESC')
