@@ -194,8 +194,9 @@ class InfobipApiController extends CommonController
     }
 
     /** GET /api/infobip/numbers?search=&published=0|1&orderBy=name|id|sender|published&orderByDir=asc|desc&page=1&limit=30 (max 100): the numbers the user may see (no API key). */
-    public function numbersAction(Request $request, EntityManagerInterface $em): JsonResponse
+    public function numbersAction(EntityManagerInterface $em, ?Request $request = null): JsonResponse
     {
+        $request ??= new Request();
         $rows = [];
 
         foreach ($em->getRepository(InfobipNumber::class)->findBy([], ['name' => 'ASC']) as $number) {
@@ -221,18 +222,19 @@ class InfobipApiController extends CommonController
         $number = null !== $template->getInfobipNumberId() ? $em->getRepository(InfobipNumber::class)->find($template->getInfobipNumberId()) : null;
 
         return new JsonResponse(['template' => $this->templateRow($template) + [
-            'numberName'     => $number instanceof InfobipNumber ? $number->getName() : null,
+            'numberName'     => $number instanceof InfobipNumber && $this->canViewNumber($number) ? $number->getName() : null,
             'variables'      => SmsTemplateText::variables($template->getVariablesJson()),
             'placeholders'   => SmsTemplateText::placeholders((string) $template->getText()),
-            'campaignUsages' => $usages->findUsages($id),
+            'campaignUsages' => $this->security->isGranted('campaign:campaigns:viewother') ? $usages->findUsages($id) : [],
             'canEdit'        => $this->security->hasEntityAccess('infobip:smstemplates:editown', 'infobip:smstemplates:editother', $template->getCreatedBy()),
             'canDelete'      => $this->security->hasEntityAccess('infobip:smstemplates:deleteown', 'infobip:smstemplates:deleteother', $template->getCreatedBy()),
         ]]);
     }
 
     /** GET /api/infobip/sms-templates?search=&numberId=&published=0|1&orderBy=name|id|numberId|published&orderByDir=asc|desc&page=1&limit=30 (max 100). */
-    public function templatesAction(Request $request, EntityManagerInterface $em): JsonResponse
+    public function templatesAction(EntityManagerInterface $em, ?Request $request = null): JsonResponse
     {
+        $request ??= new Request();
         $numberId = $request->query->getInt('numberId', 0);
         $rows     = [];
 
@@ -269,7 +271,7 @@ class InfobipApiController extends CommonController
         }
 
         $options   = $reader->filterOptions();
-        $listOf    = static fn (array $names): array => array_map(static fn ($id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names), array_values($names));
+        $listOf    = static fn (array $names): array => array_map(static fn (int|string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names), array_values($names));
         $numbers   = [];
         $templates = [];
 
@@ -292,7 +294,7 @@ class InfobipApiController extends CommonController
             'campaigns' => $listOf($options['campaigns']),
             'templates' => $listOf($templates),
             'numbers'   => $listOf($numbers),
-            'sources'   => array_map(static fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($options['sources']), array_values($options['sources'])),
+            'sources'   => array_map(static fn (int|string $id, string $name): array => ['id' => (string) $id, 'name' => $name], array_keys($options['sources']), array_values($options['sources'])),
             'statuses'  => SendListReader::STATUSES,
         ]);
     }
