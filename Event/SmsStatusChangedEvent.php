@@ -26,12 +26,15 @@ class SmsStatusChangedEvent extends Event
         private readonly ?string $oldStatus,
         private readonly string $source,
         private readonly \DateTimeImmutable $occurredAt,
+        ?string $newStatus = null,
     ) {
-        // A snapshot: the row may change again before a listener reads the event.
-        $this->newStatus = $send->getStatus();
-        $this->error     = $send->getError();
-        $this->errorCode = $send->getErrorCode();
-        $this->messageId = $send->getMessageId();
+        // A snapshot: the row may change again before a listener reads the event. $newStatus is explicit when the row already moved on
+        // (the 'pending' event of a send is dispatched after the final flush): the row's error and message id are not that moment's.
+        $this->newStatus = $newStatus ?? $send->getStatus();
+        $current         = $this->newStatus === $send->getStatus();
+        $this->error     = $current ? $send->getError() : null;
+        $this->errorCode = $current ? $send->getErrorCode() : null;
+        $this->messageId = $current ? $send->getMessageId() : null;
     }
 
     public function getSend(): InfobipSmsSend

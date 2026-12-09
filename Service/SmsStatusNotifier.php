@@ -22,14 +22,16 @@ class SmsStatusNotifier
     ) {
     }
 
-    public function notify(InfobipSmsSend $send, ?string $oldStatus, string $source, ?\DateTimeImmutable $occurredAt = null): void
+    public function notify(InfobipSmsSend $send, ?string $oldStatus, string $source, ?\DateTimeImmutable $occurredAt = null, ?string $newStatus = null): void
     {
-        if ($oldStatus === $send->getStatus()) {
+        $newStatus ??= $send->getStatus();
+
+        if ($oldStatus === $newStatus) {
             return;
         }
 
         try {
-            $this->dispatcher->dispatch(new SmsStatusChangedEvent($send, $oldStatus, $source, $occurredAt ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC'))), InfobipEvents::SMS_STATUS_CHANGED);
+            $this->dispatcher->dispatch(new SmsStatusChangedEvent($send, $oldStatus, $source, $occurredAt ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')), $newStatus), InfobipEvents::SMS_STATUS_CHANGED);
         } catch (\Throwable $e) {
             $this->logger->error('Infobip: a listener of the SMS status event failed.', ['send_id' => $send->getId(), 'source' => $source, 'error' => $e->getMessage()]);
         }

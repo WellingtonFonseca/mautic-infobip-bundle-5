@@ -67,30 +67,33 @@ class SmsReportProcessor
         $changed = true;
         $old     = null;
 
-        if ($send instanceof InfobipSmsSend) {
-            $old     = $this->applyToRow($send, $event, $failed);
-            $changed = null !== $old;
+        try {
+            if ($send instanceof InfobipSmsSend) {
+                $old     = $this->applyToRow($send, $event, $failed);
+                $changed = null !== $old;
 
-            if ($changed) {
-                $this->writeBack($send->getCampaignLogId(), $event);
+                if ($changed) {
+                    $this->writeBack($send->getCampaignLogId(), $event);
+                }
+            } else {
+                $this->writeBack((int) $legacy->getId(), $event);
             }
-        } else {
-            $this->writeBack((int) $legacy->getId(), $event);
-        }
 
-        // A fact about the phone: applied for any report of a known message, the model does not mark twice.
-        if ($failed && $leadId > 0 && InfobipErrorCodes::isContactKind($kind)) {
-            $reason = InfobipErrorCodes::KIND_CONTACT_UNSUBSCRIBE === $kind ? DoNotContact::UNSUBSCRIBED : DoNotContact::BOUNCED;
-            $this->dncModel->addDncForContact($leadId, 'sms', $reason, 'Infobip: '.($event->getErrorName() ?? $event->getStatusName()));
-        }
+            // A fact about the phone: applied for any report of a known message, the model does not mark twice.
+            if ($failed && $leadId > 0 && InfobipErrorCodes::isContactKind($kind)) {
+                $reason = InfobipErrorCodes::KIND_CONTACT_UNSUBSCRIBE === $kind ? DoNotContact::UNSUBSCRIBED : DoNotContact::BOUNCED;
+                $this->dncModel->addDncForContact($leadId, 'sms', $reason, 'Infobip: '.($event->getErrorName() ?? $event->getStatusName()));
+            }
 
-        if ($changed && $failed && InfobipErrorCodes::KIND_ACCOUNT === $kind) {
-            $this->raiseAccountError($event, $send);
-        }
-
-        // Last, after the write-back, DNC and account error: a listener that fails or is slow cannot skip them.
-        if ($send instanceof InfobipSmsSend && null !== $old) {
-            $this->notifier->notify($send, $old, $source, $this->occurredAt($event));
+            if ($changed && $failed && InfobipErrorCodes::KIND_ACCOUNT === $kind) {
+                $this->raiseAccountError($event, $send);
+            }
+        } finally {
+            // Last, and also when the write-back, DNC or account error throws: the status is already saved, and the retry of the
+            // report is a replay (no change, no event), so this is the only moment the event can go out. The notifier never throws.
+            if ($send instanceof InfobipSmsSend && null !== $old) {
+                $this->notifier->notify($send, $old, $source, $this->occurredAt($event));
+            }
         }
     }
 

@@ -41,9 +41,15 @@ class InfobipSmsSender
         // Flushed before the call: its id is the callbackData, and a send that dies half way still leaves its trace.
         $this->em->flush();
 
-        $answer = $this->client->sendSms($number, $phone, $text, InfobipSmsSend::CALLBACK_PREFIX.$send->getId());
+        try {
+            $answer = $this->client->sendSms($number, $phone, $text, InfobipSmsSend::CALLBACK_PREFIX.$send->getId());
+        } catch (\Throwable $e) {
+            // The pending row exists: its event is not lost when the call dies.
+            $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND, null, InfobipSmsSend::STATUS_PENDING);
 
-        $pending = $send->getStatus();
+            throw $e;
+        }
+
         $send->setRequestBody($answer['request'] ?? '')->setResponseBody($answer['response'])->setMessageId($answer['messageId'])->setStatus($answer['accepted'] ? InfobipSmsSend::STATUS_SENT : InfobipSmsSend::STATUS_FAILED)->touch();
 
         if (!$answer['accepted']) {
@@ -53,10 +59,19 @@ class InfobipSmsSender
         $send->addHistory($send->getStatus(), (string) ($answer['messageId'] ?? $answer['error'] ?? ''));
         // Persist again: the mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
         $this->em->persist($send);
-        $this->em->flush();
+
+        try {
+            $this->em->flush();
+        } catch (\Throwable $e) {
+            $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND, null, InfobipSmsSend::STATUS_PENDING);
+
+            throw $e;
+        }
+
         // Notified only after the final flush: a listener never runs between the pending row and the call to Infobip.
-        $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND);
-        $this->notifier->notify($send, $pending, SmsStatusChangedEvent::SOURCE_SEND);
+        // Explicit new status: the row already holds the final one, so 1st = null -> pending, 2nd = pending -> sent/failed.
+        $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND, null, InfobipSmsSend::STATUS_PENDING);
+        $this->notifier->notify($send, InfobipSmsSend::STATUS_PENDING, SmsStatusChangedEvent::SOURCE_SEND);
 
         return $answer + ['sendId' => $send->getId()];
     }
