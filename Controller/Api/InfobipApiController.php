@@ -116,16 +116,16 @@ class InfobipApiController extends CommonController
                 return $this->fail('templateId: SMS template not found', 404);
             }
 
+            if (!$this->security->hasEntityAccess('infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', $template->getCreatedBy())) {
+                return $this->fail('Access denied', 403);
+            }
+
             if (!$template->isPublished()) {
                 return $this->fail('templateId: SMS template is not published', 422);
             }
 
             if ($template->getInfobipNumberId() !== $number->getId()) {
                 return $this->fail('templateId: the template belongs to another number', 422);
-            }
-
-            if (!$this->security->hasEntityAccess('infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', $template->getCreatedBy())) {
-                return $this->fail('Access denied', 403);
             }
 
             $text = $this->fill($template, $contact);
@@ -143,12 +143,12 @@ class InfobipApiController extends CommonController
 
         $preview = ['dryRun' => $dry, 'number' => $number->getId(), 'contactId' => $contact->getId(), 'templateId' => $templateId, 'phone' => ltrim($phone, '+'), 'text' => $text];
 
-        if ($dry) {
-            return new JsonResponse($preview + ['sent' => false]);
-        }
-
         if (DoNotContact::IS_CONTACTABLE !== $dncModel->isContactable($contact, 'sms')) {
             return $this->fail('contactId: the contact is not contactable by SMS (do not contact)', 422);
+        }
+
+        if ($dry) {
+            return new JsonResponse($preview + ['sent' => false]);
         }
 
         $answer = $sender->send($number, $contact->getId(), ltrim($phone, '+'), $text, ['source' => 'api', 'templateId' => $templateId]);
