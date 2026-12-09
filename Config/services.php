@@ -19,7 +19,7 @@ return function (ContainerConfigurator $configurator): void {
 
     // Excluded above: the MCP tools implement MauticMcpBundle's AnnotatedToolInterface, so they exist only when that plugin is installed.
     if (interface_exists(\MauticPlugin\MauticMcpBundle\Mcp\Tool\AnnotatedToolInterface::class)) {
-        foreach (['GetSmsSendTool', 'ListContactSmsSendsTool', 'SendSmsTool', 'ListNumbersTool', 'ListSmsTemplatesTool', 'GetNumberTool', 'GetSmsTemplateTool', 'ListSmsSendsTool', 'ListSmsSendFilterOptionsTool'] as $tool) {
+        foreach (['GetSmsSendTool', 'ListContactSmsSendsTool', 'SendSmsTool', 'ListNumbersTool', 'ListSmsTemplatesTool', 'GetNumberTool', 'GetSmsTemplateTool', 'ListSmsSendsTool', 'ListSmsSendFilterOptionsTool', 'SaveSmsTemplateTool', 'SetSmsTemplatePublishedTool', 'CloneSmsTemplateTool', 'DeleteSmsTemplateTool'] as $tool) {
             $services->set('MauticPlugin\\MauticInfobipBundle\\Mcp\\'.$tool)->tag('mautic_mcp.tool');
         }
         // Recipes need MarkdownPrompt, which older MCP bundles lack.

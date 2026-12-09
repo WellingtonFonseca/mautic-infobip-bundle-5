@@ -73,4 +73,24 @@ abstract class AbstractInfobipTool implements AnnotatedToolInterface
 
         return $this->ok(is_array($body) ? $body : []);
     }
+
+    /**
+     * @param array<string, mixed> $args
+     */
+    protected function dryRunError(array $args): ?string
+    {
+        return isset($args['dryRun']) && !is_bool($args['dryRun']) ? '"dryRun" must be a boolean.' : null;
+    }
+
+    /**
+     * A JSON POST/PATCH/DELETE request for an API controller action (dryRun is sent explicitly, true unless the caller says false).
+     *
+     * @param array<string, mixed> $body
+     */
+    protected function jsonRequest(array $body): \Symfony\Component\HttpFoundation\Request
+    {
+        $body['dryRun'] = $body['dryRun'] ?? true;
+
+        return new \Symfony\Component\HttpFoundation\Request([], [], [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($body));
+    }
 }
