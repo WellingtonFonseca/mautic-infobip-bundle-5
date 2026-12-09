@@ -413,7 +413,7 @@ class InfobipApiController extends CommonController
 
     /**
      * POST /api/infobip/numbers/{id}/send-test {phone}: "Test HSM", as NumberController::sendTestAction. Needs edit access and a published number;
-     * 422 on an inactive number or an invalid phone. Sent through InfobipSmsSender::send (source 'test'). Answers {ok, message, messageId}.
+     * 422 on an inactive number, a phone that is not a string (array/bool/float) or an invalid phone. Sent through InfobipSmsSender::send (source 'test'). Answers {ok, message, messageId}.
      */
     public function sendTestNumberAction(Request $request, EntityManagerInterface $em, InfobipSmsSender $sender, TranslatorInterface $translator, int $id): JsonResponse
     {
