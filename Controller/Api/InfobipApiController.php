@@ -15,6 +15,7 @@ use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\SendCsvExporter;
 use MauticPlugin\MauticInfobipBundle\Service\SendFilters;
@@ -365,6 +366,87 @@ class InfobipApiController extends CommonController
         }
 
         return new JsonResponse(['dryRun' => $dry, 'number' => $this->numberWriteRow($clone)], $dry ? 200 : 201);
+    }
+
+    /**
+     * POST /api/infobip/numbers/{id}/test: "Test connection", as NumberController::testAction. Needs view access; the tested flags are saved only
+     * with edit access. Answers {ok, message, passed[], failed[], badges, saved}; the API key is never in it.
+     */
+    public function testNumberAction(EntityManagerInterface $em, InfobipNumberModel $model, InfobipClient $client, TranslatorInterface $translator, int $id): JsonResponse
+    {
+        $number = $em->getRepository(InfobipNumber::class)->find($id);
+
+        if (!$number instanceof InfobipNumber) {
+            return $this->fail('Infobip number not found', 404);
+        }
+
+        if (!$this->canViewNumber($number)) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $result = $client->checkPermissions($number);
+        $flags  = $result['flags'] + $number->getPermissions();
+        $saved  = false;
+
+        if (null === $result['error'] && $this->security->hasEntityAccess('infobip:numbers:editown', 'infobip:numbers:editother', $number->getCreatedBy())) {
+            $number->setPermissions($flags);
+            $model->getRepository()->saveEntity($number);
+            $saved = true;
+        }
+
+        $trans  = static fn (string $key): string => $translator->trans($key);
+        $badges = [];
+
+        foreach (InfobipNumber::PERMISSIONS as $name) {
+            $badges[$name] = match ($flags[$name] ?? null) {
+                true    => 'green',
+                false   => 'red',
+                default => 'gray',
+            };
+        }
+
+        return new JsonResponse([
+            'ok'      => null === $result['error'] && [] === $result['failed'],
+            'message' => null !== $result['error'] ? $trans($result['error']) : null,
+            'passed'  => array_map($trans, $result['passed']),
+            'failed'  => array_map($trans, $result['failed']),
+            'badges'  => null === $result['error'] ? $badges : null,
+            'saved'   => $saved,
+        ]);
+    }
+
+    /**
+     * POST /api/infobip/numbers/{id}/send-test {phone}: "Test HSM", as NumberController::sendTestAction. Needs edit access and a published number;
+     * 422 on an inactive number or an invalid phone. Sent through InfobipSmsSender::send (source 'test'). Answers {ok, message, messageId}.
+     */
+    public function sendTestNumberAction(Request $request, EntityManagerInterface $em, InfobipSmsSender $sender, TranslatorInterface $translator, int $id): JsonResponse
+    {
+        $number = $em->getRepository(InfobipNumber::class)->find($id);
+
+        if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
+            return $this->fail('Infobip number not found', 404);
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:numbers:editown', 'infobip:numbers:editother', $number->getCreatedBy())) {
+            return $this->fail('Access denied', 403);
+        }
+
+        if (!$number->isPublished()) {
+            return $this->fail($translator->trans('mautic.infobip.number.sendtest.inactive'), 422);
+        }
+
+        $phone = preg_replace('/[\s().-]+/', '', (string) ($this->body($request)['phone'] ?? ''));
+
+        if (!is_string($phone) || 1 !== preg_match('/^\+?\d{8,15}$/', $phone)) {
+            return $this->fail($translator->trans('mautic.infobip.number.sendtest.phone_invalid'), 422);
+        }
+
+        $answer = $sender->send($number, null, ltrim($phone, '+'), $translator->trans('mautic.infobip.number.sendtest.message'), ['source' => 'test']);
+        $message = $answer['accepted']
+            ? $translator->trans('mautic.infobip.number.sendtest.sent', ['%id%' => (string) $answer['messageId']])
+            : $translator->trans('mautic.infobip.number.sendtest.failed', ['%error%' => (string) ($answer['code'] ?? $answer['error'])]);
+
+        return new JsonResponse(['ok' => $answer['accepted'], 'message' => $message, 'messageId' => $answer['messageId'] ?? null]);
     }
 
     /**

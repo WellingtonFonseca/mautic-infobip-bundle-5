@@ -133,6 +133,18 @@ return [
                 'methods'      => ['POST'],
                 'requirements' => ['id' => '\\d+'],
             ],
+            'mautic_infobip.api_number_test' => [
+                'path'         => '/infobip/numbers/{id}/test',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::testNumberAction',
+                'methods'      => ['POST'],
+                'requirements' => ['id' => '\\d+'],
+            ],
+            'mautic_infobip.api_number_send_test' => [
+                'path'         => '/infobip/numbers/{id}/send-test',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendTestNumberAction',
+                'methods'      => ['POST'],
+                'requirements' => ['id' => '\\d+'],
+            ],
             'mautic_infobip.api_number_delete' => [
                 'path'         => '/infobip/numbers/{id}',
                 'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::deleteNumberAction',
