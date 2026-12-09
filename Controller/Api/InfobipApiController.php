@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * REST API of the plugin, /api/infobip/* (routes 'api' in Config/config.php). Same permissions as the screens: sends = infobip:sends:viewother,
@@ -259,7 +260,7 @@ class InfobipApiController extends CommonController
      * POST /api/infobip/sms-templates  {name, infobipNumberId, text, description?, variablesJson? (JSON string or object), isPublished?, dryRun?: true|false}
      * Needs infobip:smstemplates:create and view access to the number. Answers 201 {template: templateRow, dryRun}; dryRun writes nothing and answers the would-be row.
      */
-    public function createTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, ValidatorInterface $validator): JsonResponse
+    public function createTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, ValidatorInterface $validator, TranslatorInterface $translator): JsonResponse
     {
         if (!$this->security->isGranted('infobip:smstemplates:create')) {
             return $this->fail('Access denied', 403);
@@ -273,7 +274,7 @@ class InfobipApiController extends CommonController
             return $error;
         }
 
-        if (null !== ($error = $this->violations($validator, $new))) {
+        if (null !== ($error = $this->violations($validator, $translator, $new))) {
             return $error;
         }
 
@@ -288,7 +289,7 @@ class InfobipApiController extends CommonController
      * PATCH /api/infobip/sms-templates/{id}  any of {name, description, infobipNumberId, text, variablesJson, isPublished, dryRun?}; partial. isPublished alone = publish/unpublish.
      * Needs edit own/other. Answers {template, changes: {field: {from, to}}, dryRun}.
      */
-    public function updateTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, ValidatorInterface $validator, int $id): JsonResponse
+    public function updateTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, ValidatorInterface $validator, TranslatorInterface $translator, int $id): JsonResponse
     {
         $template = $em->getRepository(InfobipSmsTemplate::class)->find($id);
 
@@ -304,7 +305,7 @@ class InfobipApiController extends CommonController
         $dry    = $this->flag($data['dryRun'] ?? false);
         $before = $this->templateValues($template);
 
-        $error = $this->applyTemplateData($template, $data, $em, false) ?? $this->violations($validator, $template);
+        $error = $this->applyTemplateData($template, $data, $em, false) ?? $this->violations($validator, $translator, $template);
 
         if (null !== $error) {
             $em->refresh($template); // never leave the managed template mutated
@@ -492,12 +493,15 @@ class InfobipApiController extends CommonController
     }
 
     /** The form's validation rules (name, number, text, placeholder rules) as a 422 answer. */
-    private function violations(ValidatorInterface $validator, InfobipSmsTemplate $template): ?JsonResponse
+    private function violations(ValidatorInterface $validator, TranslatorInterface $translator, InfobipSmsTemplate $template): ?JsonResponse
     {
         $errors = [];
 
         foreach ($validator->validate($template) as $violation) {
-            $errors[] = ['code' => 422, 'field' => $violation->getPropertyPath(), 'message' => (string) $violation->getMessage()];
+            // Plugin keys live in the messages domain; the validator only translates the validators domain.
+            $message  = (string) $violation->getMessage();
+            $key      = (string) $violation->getMessageTemplate();
+            $errors[] = ['code' => 422, 'field' => $violation->getPropertyPath(), 'message' => $message === $key ? $translator->trans($key, $violation->getParameters()) : $message];
         }
 
         return [] === $errors ? null : new JsonResponse(['errors' => $errors], 422);
