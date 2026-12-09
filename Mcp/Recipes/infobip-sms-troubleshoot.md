@@ -13,14 +13,14 @@ The user says an SMS did not arrive, or `infobip_send_sms` answered `sent: false
 
 ## Steps
 1. Call `infobip_list_contact_sms_sends` with `{"contactId": <id>}` (page with `start`/`limit` if `total` is larger than the page).
-2. Show the recent sends: id, date, status, number, text start. Pick the one the user means (latest `failed` or `not_sent` by default); ask when it is unclear.
-3. Call `infobip_get_sms_send` with `{"id": "<send id or message id>"}`. Read `status`, `error`, `errorCode`, the history and the last delivery report.
+2. Show the recent sends: id, date, status, number, text start. Pick the one the user means (latest `failed` by default); ask when it is unclear.
+3. Call `infobip_get_sms_send` with `{"id": "<send id or message id>"}`. Read `status`, `error`, the history, `report` and `responseBody` (raw provider answer, may hold the provider's error code).
 4. Explain in plain words, no jargon:
    - `pending`: accepted, no delivery report yet. Wait a few minutes and check again.
    - `sent`: left Infobip, the phone has not confirmed yet.
    - `delivered`: it arrived. The problem is not delivery.
-   - `failed`: the operator or phone refused it. Use `errorCode`/`error` to say why.
-   - `not_sent`: the plugin refused before sending (the attempt is recorded with the reason in `error`).
+   - `failed`: the provider or operator refused it: immediately (credentials, balance, sender not allowed) or later (operator/phone). Use `error`, `report` and `responseBody` to say why.
+   - `not_sent`: the campaign step is in test mode or paused, so the SMS was held and not sent. No error is expected. Not a refusal by the plugin.
 5. Suggest the next step by cause:
    - Invalid or unreachable phone: fix the contact phone (or use `phone`) and send again with the recipe `infobip-send-sms`.
    - Contact under do-not-contact for SMS: do not retry; the contact opted out.
