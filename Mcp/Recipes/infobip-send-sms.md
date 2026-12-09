@@ -19,7 +19,7 @@ The user asks to send an SMS to one contact through Infobip. One contact per run
 4. Show the user, in plain words: the final `text` (template variables already filled), the destination `phone`, the contact and the number (sender). Ask: "Send it? Reply yes or no." Stop and wait. Never send in this same message. Never skip this simulation, even if the user says "just send".
 5. In the user's next message: `no` ends the recipe, nothing was sent. `yes` goes to step 6. Anything unclear: ask again.
 6. Send for real:
-   Call `infobip_send_sms` again with the SAME arguments and `"dryRun": false`. Call it once only: each call sends a new SMS.
+   Call `infobip_send_sms` again with the SAME arguments and `"dryRun": false`. Call it once only: each call sends a new SMS. Any error after this call (HTTP 500, timeout, no `sendId`) must NEVER be retried: the SMS may already be accepted, a retry duplicates it. Tell the user, then call `infobip_list_contact_sms_sends` for the contact and check its latest send.
 7. Read the answer. `sent: true`: tell the user it was sent (`sendId`, `messageId`). `sent: false`: the provider refused; show `error` and run the recipe `infobip-sms-troubleshoot` with the `sendId`.
 
 ## Verify
@@ -31,3 +31,4 @@ Call `infobip_get_sms_send` with `{"id": "<sendId>"}` and report its status (`pe
 - Permission error (edit on the number, view on contact or template): tell the user which access is missing.
 - Number not published: pick another published number from step 1.
 - Template does not belong to the number or is not published: pick another from step 2.
+- Error after the `dryRun: false` call (HTTP 500, timeout, no `sendId`): never retry, never call `infobip_send_sms` again. The SMS may already be accepted. Tell the user and check the contact's latest send with `infobip_list_contact_sms_sends`.
