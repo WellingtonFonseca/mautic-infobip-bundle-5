@@ -10,6 +10,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.23.0 -->
 <!-- v0.24.0 -->
 <!-- v0.25.0 -->
+- API REST: criar (POST), editar (PATCH), clonar (POST /clone) e excluir (DELETE) números de SMS em /api/infobip/numbers, com dryRun e as mesmas permissões das telas; a chave da API nunca é aceita nem devolvida (o número nasce despublicado e só publica depois de a chave ser digitada na tela Números); excluir um número usado por templates responde 409 com a lista deles
 - MCP: novas ferramentas de leitura para a IA: ver um número e um template por id, listar números e templates com busca, filtro e paginação, listar disparos de SMS com filtros e ver as opções dos filtros
 - MCP: novas ferramentas de escrita para a IA: criar e editar, publicar/despublicar, clonar e excluir templates de SMS, com dryRun ligado por padrão (só grava com dryRun=false) e as mesmas permissões das telas; excluir um template em uso por campanha é recusado e lista as campanhas
 - API REST: consultar um número e um template por id (sem chave da API nem token de webhook), com busca, filtro de publicado, ordenação e paginação nas listas de números e templates

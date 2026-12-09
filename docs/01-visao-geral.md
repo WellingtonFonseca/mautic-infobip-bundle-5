@@ -63,6 +63,10 @@ grupo: Visão geral
 - dryRun vale true por padrão: mostra o que seria enviado, sem enviar nem gravar nada. Só dryRun=false envia de verdade.
 - GET /api/infobip/numbers: lista os números de SMS. Filtros: search, published (0 ou 1), orderBy (name, id, sender, published), orderByDir (asc ou desc), page e limit (máximo 100). A resposta traz total, page, limit e numbers.
 - GET /api/infobip/numbers/{id}: um número, com permissões (ver, editar, excluir), endereços de webhook com o token mascarado e hasApiKey. Nunca devolve a chave da API nem o token do webhook.
+- POST /api/infobip/numbers: cria um número. Campos: name, baseUrl, sender, optOutKeywords e isPublished; aceita dryRun. Recusa apiKey (422): a chave só se digita na tela Números. O número nasce sem chave (hasApiKey false) e despublicado; publicar exige a chave. Responde 201.
+- PATCH /api/infobip/numbers/{id}: edita só os campos enviados e devolve changes (de/para). Enviar só isPublished publica ou despublica (recusa 422 se não houver chave). Trocar baseUrl limpa as permissões testadas. Aceita dryRun.
+- POST /api/infobip/numbers/{id}/clone: cria uma cópia despublicada; como na tela, a cópia mantém chave, baseUrl e sender no servidor (hasApiKey igual ao original) e ganha novo token de webhook. A chave nunca vem na resposta. Aceita dryRun.
+- DELETE /api/infobip/numbers/{id}: exclui o número. Se templates o usam, responde 409 com a lista deles; a resposta traz templateCount e sendCount. Com dryRun=true só mostra o que seria excluído.
 - GET /api/infobip/sms-templates: lista os templates de SMS. Filtros: search, numberId, published (0 ou 1), orderBy (name, id, numberId, published), orderByDir, page e limit (máximo 100).
 - GET /api/infobip/sms-templates/{id}: um template, com variáveis, nome do número e campaignUsages (campanhas que o usam). campaignUsages pode vir null.
 - POST /api/infobip/sms-templates: cria um template. Campos: name, infobipNumberId, text, description, variablesJson e isPublished. Aceita dryRun (mostra o resultado sem gravar). Responde 201; erros de validação voltam em 422, com mensagens traduzidas.
