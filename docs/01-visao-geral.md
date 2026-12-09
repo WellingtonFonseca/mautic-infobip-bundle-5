@@ -53,3 +53,13 @@ grupo: Visão geral
 - Palavras padrão: SAIR, PARAR, STOP, CANCELAR, DESCADASTRAR. No cadastro do número, o campo Palavras de descadastro troca a lista (digite a palavra e tecle Enter; em branco usa a padrão).
 - Na Infobip, abra o número > encaminhamento (SMS recebidos) e cole a URL das respostas, mostrada nos detalhes do número. É o mesmo segredo da URL dos relatórios: não compartilhe.
 - O contato é achado pelo celular (campo mobile), com ou sem +55, espaços e traços.
+
+## 5. API REST {#api}
+
+- As rotas ficam em /api/infobip, com a autenticação da API do Mautic. As permissões são as mesmas das telas.
+- GET /api/infobip/sms-sends/{id}: status de um disparo, pelo id do disparo ou pelo id da mensagem na Infobip.
+- GET /api/infobip/contacts/{contactId}/sms-sends: disparos de um contato, paginados com start e limit.
+- POST /api/infobip/sms-sends: envia um SMS. Campos: number (id do número), contactId, templateId ou text, phone (opcional, troca o celular do contato) e dryRun.
+- dryRun vale true por padrão: mostra o que seria enviado, sem enviar nem gravar nada. Só dryRun=false envia de verdade.
+- GET /api/infobip/numbers: lista os números de SMS.
+- GET /api/infobip/sms-templates: lista os templates de SMS.
