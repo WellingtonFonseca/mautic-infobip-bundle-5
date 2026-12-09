@@ -12,6 +12,7 @@ use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use Mautic\LeadBundle\Model\LeadModel;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
+use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\SendCsvExporter;
 use MauticPlugin\MauticInfobipBundle\Service\SendFilters;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * REST API of the plugin, /api/infobip/* (routes 'api' in Config/config.php). Same permissions as the screens: sends = infobip:sends:viewother,
@@ -249,6 +251,240 @@ class InfobipApiController extends CommonController
         $rows = $this->narrow($request, $rows, ['name', 'description', 'text'], ['id', 'name', 'numberId', 'published'], $all);
 
         return new JsonResponse(['total' => $rows['total'], 'page' => $rows['page'], 'limit' => $rows['limit'], 'templates' => $rows['items']]);
+    }
+
+    private const TEMPLATE_FIELDS = ['name', 'description', 'infobipNumberId', 'text', 'variablesJson', 'isPublished'];
+
+    /**
+     * POST /api/infobip/sms-templates  {name, infobipNumberId, text, description?, variablesJson? (JSON string or object), isPublished?, dryRun?: true|false}
+     * Needs infobip:smstemplates:create and view access to the number. Answers 201 {template: templateRow, dryRun}; dryRun writes nothing and answers the would-be row.
+     */
+    public function createTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, ValidatorInterface $validator): JsonResponse
+    {
+        if (!$this->security->isGranted('infobip:smstemplates:create')) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $data = $this->body($request);
+        $dry  = $this->flag($data['dryRun'] ?? false);
+        $new  = new InfobipSmsTemplate();
+
+        if (null !== ($error = $this->applyTemplateData($new, $data, $em, true))) {
+            return $error;
+        }
+
+        if (null !== ($error = $this->violations($validator, $new))) {
+            return $error;
+        }
+
+        if (!$dry) {
+            $model->saveEntity($new);
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'template' => $this->templateRow($new)], $dry ? 200 : 201);
+    }
+
+    /**
+     * PATCH /api/infobip/sms-templates/{id}  any of {name, description, infobipNumberId, text, variablesJson, isPublished, dryRun?}; partial. isPublished alone = publish/unpublish.
+     * Needs edit own/other. Answers {template, changes: {field: {from, to}}, dryRun}.
+     */
+    public function updateTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, ValidatorInterface $validator, int $id): JsonResponse
+    {
+        $template = $em->getRepository(InfobipSmsTemplate::class)->find($id);
+
+        if (!$template instanceof InfobipSmsTemplate || !$this->canViewTemplate($template)) {
+            return $this->fail('SMS template not found', 404);
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:smstemplates:editown', 'infobip:smstemplates:editother', $template->getCreatedBy())) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $data   = $this->body($request);
+        $dry    = $this->flag($data['dryRun'] ?? false);
+        $before = $this->templateValues($template);
+
+        if (null !== ($error = $this->applyTemplateData($template, $data, $em, false))) {
+            return $error;
+        }
+
+        if (null !== ($error = $this->violations($validator, $template))) {
+            return $error;
+        }
+
+        $changes = [];
+
+        foreach ($this->templateValues($template) as $field => $value) {
+            if ($value !== $before[$field]) {
+                $changes[$field] = ['from' => $before[$field], 'to' => $value];
+            }
+        }
+
+        if (!$dry && [] !== $changes) {
+            $model->saveEntity($template);
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'changes' => $changes, 'template' => $this->templateRow($template)]);
+    }
+
+    /**
+     * POST /api/infobip/sms-templates/{id}/clone  {dryRun?}: a copy (unpublished) of a template the user can view; needs create. Answers 201 {template}.
+     */
+    public function cloneTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, int $id): JsonResponse
+    {
+        $template = $em->getRepository(InfobipSmsTemplate::class)->find($id);
+
+        if (!$template instanceof InfobipSmsTemplate || !$this->canViewTemplate($template)) {
+            return $this->fail('SMS template not found', 404);
+        }
+
+        if (!$this->security->isGranted('infobip:smstemplates:create')) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $dry   = $this->flag($this->body($request)['dryRun'] ?? false);
+        $clone = clone $template;
+        $clone->setIsPublished(false);
+
+        if (!$dry) {
+            $model->saveEntity($clone);
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'template' => $this->templateRow($clone)], $dry ? 200 : 201);
+    }
+
+    /**
+     * DELETE /api/infobip/sms-templates/{id}?dryRun=true: needs delete own/other. 409 {usages} when a campaign uses it (same as the screen); dryRun answers {usages, wouldDelete}.
+     */
+    public function deleteTemplateAction(Request $request, EntityManagerInterface $em, InfobipSmsTemplateModel $model, SmsTemplateUsageFinder $usages, int $id): JsonResponse
+    {
+        $template = $em->getRepository(InfobipSmsTemplate::class)->find($id);
+
+        if (!$template instanceof InfobipSmsTemplate || !$this->canViewTemplate($template)) {
+            return $this->fail('SMS template not found', 404);
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:smstemplates:deleteown', 'infobip:smstemplates:deleteother', $template->getCreatedBy())) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $dry   = $this->flag($request->query->get('dryRun', $this->body($request)['dryRun'] ?? false));
+        $inUse = $usages->isInUse($id);
+        $found = $this->security->isGranted('campaign:campaigns:viewother') ? $usages->findUsages($id) : null;
+
+        if ($inUse) {
+            return new JsonResponse(['errors' => [['code' => 409, 'message' => 'SMS template is in use by a campaign']], 'dryRun' => $dry, 'wouldDelete' => false, 'usages' => $found], 409);
+        }
+
+        if ($dry) {
+            return new JsonResponse(['dryRun' => true, 'wouldDelete' => true, 'usages' => $found, 'template' => $this->templateRow($template)]);
+        }
+
+        $row = $this->templateRow($template);
+        $model->deleteEntity($template);
+
+        return new JsonResponse(['dryRun' => false, 'deleted' => true, 'template' => $row]);
+    }
+
+    /** @return array<string, mixed> */
+    private function body(Request $request): array
+    {
+        $json = json_decode($request->getContent() ?: '[]', true);
+
+        return array_replace($request->request->all(), is_array($json) ? $json : []);
+    }
+
+    private function flag(mixed $value): bool
+    {
+        return is_bool($value) ? $value : in_array(strtolower(trim((string) (is_scalar($value) ? $value : ''))), ['1', 'true', 'yes'], true);
+    }
+
+    /** @return array<string, mixed> */
+    private function templateValues(InfobipSmsTemplate $template): array
+    {
+        return ['name' => $template->getName(), 'description' => $template->getDescription(), 'infobipNumberId' => $template->getInfobipNumberId(), 'text' => $template->getText(), 'variablesJson' => $template->getVariablesJson(), 'isPublished' => $template->isPublished()];
+    }
+
+    /** Copies the sent fields onto the template; returns an error answer on a wrong type, an unknown/unviewable number or a bad variablesJson. */
+    private function applyTemplateData(InfobipSmsTemplate $template, array $data, EntityManagerInterface $em, bool $creating): ?JsonResponse
+    {
+        if (!$creating && [] === array_intersect(self::TEMPLATE_FIELDS, array_keys($data))) {
+            return $this->fail('Nothing to update: send at least one of '.implode(', ', self::TEMPLATE_FIELDS), 422);
+        }
+
+        foreach (['name', 'description', 'text'] as $key) {
+            if (array_key_exists($key, $data) && null !== $data[$key] && !is_string($data[$key])) {
+                return $this->fail($key.': must be a string', 422);
+            }
+        }
+
+        if (array_key_exists('name', $data)) {
+            $template->setName(null === $data['name'] ? null : trim($data['name']));
+        }
+
+        if (array_key_exists('description', $data)) {
+            $template->setDescription($data['description']);
+        }
+
+        if (array_key_exists('text', $data)) {
+            $template->setText($data['text']);
+        }
+
+        if (array_key_exists('infobipNumberId', $data)) {
+            if (!is_scalar($data['infobipNumberId']) || is_bool($data['infobipNumberId']) || !ctype_digit((string) $data['infobipNumberId'])) {
+                return $this->fail('infobipNumberId: must be a positive integer', 422);
+            }
+
+            $number = $em->getRepository(InfobipNumber::class)->find((int) $data['infobipNumberId']);
+
+            if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
+                return $this->fail('infobipNumberId: Infobip number not found', 404);
+            }
+
+            // As the form: only published numbers, plus the one already saved.
+            if (!$number->isPublished() && $template->getInfobipNumberId() !== $number->getId()) {
+                return $this->fail('infobipNumberId: Infobip number is not published', 422);
+            }
+
+            $template->setInfobipNumberId($number->getId());
+        }
+
+        if (array_key_exists('variablesJson', $data)) {
+            $vars = $data['variablesJson'];
+            $vars = is_array($vars) ? json_encode($vars) : $vars;
+
+            if (null !== $vars && '' !== $vars) {
+                $decoded = is_string($vars) ? json_decode($vars, true) : null;
+
+                if (!is_array($decoded) || count($decoded) !== count(SmsTemplateText::variables($vars))) {
+                    return $this->fail('variablesJson: must be a JSON object of variable name => {source, value|field}', 422);
+                }
+            }
+
+            $template->setVariablesJson('' === $vars ? null : $vars);
+        }
+
+        if (array_key_exists('isPublished', $data)) {
+            if (!is_bool($data['isPublished']) && !in_array($data['isPublished'], [0, 1, '0', '1', 'true', 'false'], true)) {
+                return $this->fail('isPublished: must be a boolean', 422);
+            }
+
+            $template->setIsPublished($this->flag($data['isPublished']));
+        }
+
+        return null;
+    }
+
+    /** The form's validation rules (name, number, text, placeholder rules) as a 422 answer. */
+    private function violations(ValidatorInterface $validator, InfobipSmsTemplate $template): ?JsonResponse
+    {
+        $errors = [];
+
+        foreach ($validator->validate($template) as $violation) {
+            $errors[] = ['code' => 422, 'field' => $violation->getPropertyPath(), 'message' => $this->translator->trans((string) $violation->getMessageTemplate(), $violation->getParameters()) ?: $violation->getMessage()];
+        }
+
+        return [] === $errors ? null : new JsonResponse(['errors' => $errors], 422);
     }
 
     /** GET /api/infobip/sms-sends?campaign=&template=&number=&source=&status=&search=&from=Y-m-d&to=Y-m-d&page=1&limit=30 (max 100). */
