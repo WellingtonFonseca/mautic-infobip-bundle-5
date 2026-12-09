@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticInfobipBundle\Service;
 use Doctrine\ORM\EntityManagerInterface;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
+use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
 
 /**
  * The one way an SMS leaves through this plugin, for any caller (the campaign action, the n8n dispatch, anything else): it writes
@@ -22,6 +23,7 @@ class InfobipSmsSender
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly InfobipClient $client,
+        private readonly SmsStatusNotifier $notifier,
     ) {
     }
 
@@ -38,9 +40,11 @@ class InfobipSmsSender
         $this->em->persist($send);
         // Flushed before the call: its id is the callbackData, and a send that dies half way still leaves its trace.
         $this->em->flush();
+        $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND);
 
         $answer = $this->client->sendSms($number, $phone, $text, InfobipSmsSend::CALLBACK_PREFIX.$send->getId());
 
+        $pending = $send->getStatus();
         $send->setRequestBody($answer['request'] ?? '')->setResponseBody($answer['response'])->setMessageId($answer['messageId'])->setStatus($answer['accepted'] ? InfobipSmsSend::STATUS_SENT : InfobipSmsSend::STATUS_FAILED)->touch();
 
         if (!$answer['accepted']) {
@@ -51,6 +55,7 @@ class InfobipSmsSender
         // Persist again: the mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
         $this->em->persist($send);
         $this->em->flush();
+        $this->notifier->notify($send, $pending, SmsStatusChangedEvent::SOURCE_SEND);
 
         return $answer + ['sendId' => $send->getId()];
     }
@@ -66,6 +71,7 @@ class InfobipSmsSender
         $send = $this->newRow($number, $contactId, $phone, $text, $context)->setStatus(InfobipSmsSend::STATUS_NOT_SENT)->addHistory(InfobipSmsSend::STATUS_NOT_SENT);
         $this->em->persist($send);
         $this->em->flush();
+        $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND);
 
         return $send;
     }

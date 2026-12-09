@@ -10,6 +10,7 @@ use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Event\SmsReportEvent;
+use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
 use MauticPlugin\MauticInfobipBundle\EventListener\SmsSendSubscriber;
 use MauticPlugin\MauticInfobipBundle\InfobipEvents;
 use Psr\Log\LoggerInterface;
@@ -37,10 +38,14 @@ class SmsReportProcessor
         private readonly DncModel $dncModel,
         private readonly EventDispatcherInterface $dispatcher,
         private readonly LoggerInterface $logger,
+        private readonly SmsStatusNotifier $notifier,
     ) {
     }
 
-    public function process(SmsReportEvent $event): void
+    /**
+     * @param string $source SmsStatusChangedEvent::SOURCE_CALLBACK (webhook) or SOURCE_RECOVER (infobip:sms:recover)
+     */
+    public function process(SmsReportEvent $event, string $source = SmsStatusChangedEvent::SOURCE_CALLBACK): void
     {
         $data   = (string) $event->getCallbackData();
         $send   = $this->find($data, $event->getMessageId());
@@ -62,7 +67,7 @@ class SmsReportProcessor
         $changed = true;
 
         if ($send instanceof InfobipSmsSend) {
-            $changed = $this->applyToRow($send, $event, $failed);
+            $changed = $this->applyToRow($send, $event, $failed, $source);
 
             if ($changed) {
                 $this->writeBack($send->getCampaignLogId(), $event);
@@ -100,7 +105,7 @@ class SmsReportProcessor
     /**
      * @return bool whether the row changed (a replay or a stale pending report changes nothing)
      */
-    private function applyToRow(InfobipSmsSend $send, SmsReportEvent $event, bool $failed): bool
+    private function applyToRow(InfobipSmsSend $send, SmsReportEvent $event, bool $failed, string $source): bool
     {
         $status = match (true) {
             'delivered' === $event->getState() => InfobipSmsSend::STATUS_DELIVERED,
@@ -125,6 +130,7 @@ class SmsReportProcessor
             return false;
         }
 
+        $old = $send->getStatus();
         $send->setStatus($status)->setReport($this->reportOf($event))->setError($failed ? ('' !== $event->getDescription() ? $event->getDescription() : $event->getStatusName()) : null)
             ->setErrorCode($failed ? ($event->getErrorName() ?? ('' !== $event->getStatusName() ? $event->getStatusName() : null)) : null)
             ->addHistory($status, $note, $this->utc($event->getDoneAt()))
@@ -132,6 +138,7 @@ class SmsReportProcessor
         // The mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
         $this->em->persist($send);
         $this->em->flush();
+        $this->notifier->notify($send, $old, $source);
 
         return true;
     }

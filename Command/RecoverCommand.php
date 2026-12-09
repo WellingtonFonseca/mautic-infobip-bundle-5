@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticInfobipBundle\Command;
 use Doctrine\ORM\EntityManagerInterface;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
+use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use MauticPlugin\MauticInfobipBundle\Service\SmsReportMapper;
 use MauticPlugin\MauticInfobipBundle\Service\SmsReportProcessor;
@@ -113,7 +114,7 @@ class RecoverCommand extends Command
                 $found[$messageId] = true;
 
                 try {
-                    $this->processor->process($event);
+                    $this->processor->process($event, SmsStatusChangedEvent::SOURCE_RECOVER);
                     ++$summary['applied'];
                 } catch (\Throwable $e) {
                     ++$summary['errors'];
