@@ -4,6 +4,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-12-08
 <!-- v0.17.0 -->
+<!-- v0.18.0 -->
 - Na tela de template de SMS, o texto e a ajuda ficam lado a lado e as variáveis aparecem em linhas Variável/Valor logo abaixo do texto
 
 ## 2026-12-07
