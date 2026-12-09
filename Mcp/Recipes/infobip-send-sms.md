@@ -13,8 +13,8 @@ The user asks to send an SMS to one contact through Infobip. One contact per run
 - A number (sender) and either a published template of that number or a literal text.
 
 ## Steps
-1. Call `infobip_list_numbers`. Keep only numbers with `published` true (an unpublished number is refused). Show `id`, `name`, `sender`. If only one is left, say you will use it; otherwise ask which one. Remember its `id` as `number`.
-2. Ask: template or free text? For a template call `infobip_list_sms_templates`, keep those whose `numberId` is the chosen number and `published` is true, and show `id`, `name`, `text`. Remember `templateId`. For free text take the exact `text` from the user.
+1. Call `infobip_list_numbers` with `{"published": 1, "limit": 100}` (an unpublished number is refused). The answer is paged: while `page * limit < total`, call again with `page` + 1 so no number is missed. Show `id`, `name`, `sender`. If only one is left, say you will use it; otherwise ask which one. Remember its `id` as `number`.
+2. Ask: template or free text? For a template call `infobip_list_sms_templates` with `{"numberId": <id>, "published": 1, "limit": 100}` (follow pages the same way: while `page * limit < total`, request `page` + 1) and show `id`, `name`, `text`. Remember `templateId`. For free text take the exact `text` from the user.
 3. Simulate. Call `infobip_send_sms` with `{"number": <id>, "contactId": <id>, "templateId": <id> or "text": "<text>", "dryRun": true}`. Optional `phone` only when the user asked for another phone. Nothing is sent or recorded.
 4. Show the user, in plain words: the final `text` (template variables already filled), the destination `phone`, the contact and the number (sender). Ask: "Send it? Reply yes or no." Stop and wait. Never send in this same message. Never skip this simulation, even if the user says "just send".
 5. In the user's next message: `no` ends the recipe, nothing was sent. `yes` goes to step 6. Anything unclear: ask again.
