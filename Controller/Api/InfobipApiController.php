@@ -326,6 +326,12 @@ class InfobipApiController extends CommonController
         $row = $this->numberWriteRow($number);
 
         if ($dry) {
+            if (isset($changes['baseUrl']) && [] !== $number->getPermissions()) {
+                // saveEntity clears the tested permissions when the Base URL changes: show it in the preview
+                $changes['permissions'] = ['from' => $number->getPermissions(), 'to' => []];
+                $row['permissions']     = [];
+            }
+
             $em->refresh($number);
         }
 
@@ -432,6 +438,8 @@ class InfobipApiController extends CommonController
 
         if (array_key_exists('sender', $data)) {
             $number->setSender($data['sender']);
+        } elseif ($creating) {
+            $number->setSender(''); // NOT NULL column
         }
 
         if (array_key_exists('baseUrl', $data)) {
@@ -448,6 +456,12 @@ class InfobipApiController extends CommonController
             }
 
             $number->setIsPublished($this->flag($data['isPublished']));
+
+            if ($number->isPublished() && '' === (string) $number->getApiKey()) {
+                return $this->fail('isPublished: a number without an API key cannot be published; type the key on the Numbers screen first', 422);
+            }
+        } elseif ($creating) {
+            $number->setIsPublished(false); // no key through the API: sends would fail 401
         }
 
         return null;
