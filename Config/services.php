@@ -15,7 +15,14 @@ return function (ContainerConfigurator $configurator): void {
     // Integration/MauticInfobipIntegration.php is registered in Config/config.php (services.integrations) with core's service ids, as every
     // Mautic Integration is, so autowiring does not load it.
     $services->load('MauticPlugin\\MauticInfobipBundle\\', '../')
-        ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticInfobipIntegration.php'])).'}');
+        ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticInfobipIntegration.php', 'Mcp'])).'}');
+
+    // Excluded above: the MCP tools implement MauticMcpBundle's AnnotatedToolInterface, so they exist only when that plugin is installed.
+    if (interface_exists(\MauticPlugin\MauticMcpBundle\Mcp\Tool\AnnotatedToolInterface::class)) {
+        foreach (['GetSmsSendTool', 'ListContactSmsSendsTool', 'SendSmsTool', 'ListNumbersTool', 'ListSmsTemplatesTool'] as $tool) {
+            $services->set('MauticPlugin\\MauticInfobipBundle\\Mcp\\'.$tool)->tag('mautic_mcp.tool');
+        }
+    }
 
     // Entity repositories (CommonRepository is a ServiceEntityRepository) are services tagged for Doctrine, as in core bundles.
     $services->load('MauticPlugin\\MauticInfobipBundle\\Entity\\', '../Entity/*Repository.php')

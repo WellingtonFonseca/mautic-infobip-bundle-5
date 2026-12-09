@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticInfobipBundle\Mcp;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Mautic\LeadBundle\Model\DoNotContact as DncModel;
+use Mautic\LeadBundle\Model\LeadModel;
+use MauticPlugin\MauticInfobipBundle\Controller\Api\InfobipApiController;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Wraps POST /api/infobip/sms-sends (Controller/Api/InfobipApiController::sendSmsAction).
+ */
+class SendSmsTool extends AbstractInfobipTool
+{
+    public function __construct(
+        private InfobipApiController $controller,
+        private EntityManagerInterface $em,
+        private LeadModel $leads,
+        private InfobipSmsSender $sender,
+        private DncModel $dncModel,
+    ) {
+    }
+
+    public function name(): string
+    {
+        return 'infobip_send_sms';
+    }
+
+    public function annotations(): array
+    {
+        return ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true];
+    }
+
+    public function description(): string
+    {
+        return 'WRITES. Sends one SMS through an Infobip number to one contact and records the send. With dryRun=true (the DEFAULT) it sends and records NOTHING: it only answers the phone and final text that would go out. Only dryRun=false really sends (to an external service; cannot be undone; each call sends a new SMS). Give "text" or "templateId" (a published template of that number; variables are filled from the contact). The phone is the contact mobile/phone unless "phone" overrides it. Refused for contacts under do-not-contact for SMS. Needs edit access to the number and view access to the contact and template.';
+    }
+
+    public function inputSchema(): array
+    {
+        return [
+            'type'       => 'object',
+            'properties' => [
+                'number'     => ['type' => 'integer', 'minimum' => 1, 'description' => 'Infobip number id (see infobip_list_numbers).'],
+                'contactId'  => ['type' => 'integer', 'minimum' => 1],
+                'templateId' => ['type' => 'integer', 'minimum' => 1, 'description' => 'SMS template id of that number (see infobip_list_sms_templates). Use this or "text".'],
+                'text'       => ['type' => 'string', 'description' => 'Literal message text. Use this or "templateId".'],
+                'phone'      => ['type' => 'string', 'description' => 'Override of the destination phone (8-15 digits). Optional.'],
+                'dryRun'     => ['type' => 'boolean', 'default' => true, 'description' => 'true (default): preview only, nothing is sent. false: really sends.'],
+            ],
+            'required'             => ['number', 'contactId'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    public function outputSchema(): array
+    {
+        return [
+            'type'       => 'object',
+            'properties' => [
+                'dryRun'    => ['type' => 'boolean'],
+                'sent'      => ['type' => 'boolean'],
+                'number'    => ['type' => 'integer'],
+                'contactId' => ['type' => 'integer'],
+                'phone'     => ['type' => 'string'],
+                'text'      => ['type' => 'string'],
+                'sendId'    => ['type' => ['integer', 'null']],
+                'messageId' => ['type' => ['string', 'null']],
+                'error'     => ['type' => ['string', 'null']],
+            ],
+            'required' => ['dryRun', 'sent'],
+        ];
+    }
+
+    public function call(array $args): array
+    {
+        if ($message = $this->unknownArguments($args, ['number', 'contactId', 'templateId', 'text', 'phone', 'dryRun'])) {
+            return $this->error($message);
+        }
+
+        foreach (['number', 'contactId'] as $key) {
+            if (!isset($args[$key])) {
+                return $this->error('"'.$key.'" is required.');
+            }
+        }
+
+        foreach (['number', 'contactId', 'templateId'] as $key) {
+            if ($message = $this->positiveInt($args, $key)) {
+                return $this->error($message);
+            }
+        }
+
+        foreach (['text', 'phone'] as $key) {
+            if (isset($args[$key]) && !is_string($args[$key])) {
+                return $this->error('"'.$key.'" must be a string.');
+            }
+        }
+
+        if (isset($args['dryRun']) && !is_bool($args['dryRun'])) {
+            return $this->error('"dryRun" must be a boolean.');
+        }
+
+        $args['dryRun'] = $args['dryRun'] ?? true;
+        $request        = new Request([], [], [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($args));
+
+        return $this->fromApiResponse($this->controller->sendSmsAction($request, $this->em, $this->leads, $this->sender, $this->dncModel));
+    }
+}
