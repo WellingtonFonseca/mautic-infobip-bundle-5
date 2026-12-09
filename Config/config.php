@@ -45,6 +45,21 @@ return [
         ],
         // REST API (/api/infobip/*): Controller/Api/InfobipApiController, same permissions as the screens.
         'api' => [
+            'mautic_infobip.api_sends' => [
+                'path'       => '/infobip/sms-sends',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendsAction',
+                'methods'    => ['GET'],
+            ],
+            'mautic_infobip.api_send_filter_options' => [
+                'path'       => '/infobip/sms-sends/filter-options',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendFilterOptionsAction',
+                'methods'    => ['GET'],
+            ],
+            'mautic_infobip.api_sends_export' => [
+                'path'       => '/infobip/sms-sends/export',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendsExportAction',
+                'methods'    => ['GET'],
+            ],
             'mautic_infobip.api_send' => [
                 'path'       => '/infobip/sms-sends/{id}',
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendAction',
@@ -65,6 +80,18 @@ return [
                 'path'       => '/infobip/numbers',
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::numbersAction',
                 'methods'    => ['GET'],
+            ],
+            'mautic_infobip.api_number' => [
+                'path'       => '/infobip/numbers/{id}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::numberAction',
+                'methods'    => ['GET'],
+                'requirements' => ['id' => '\\d+'],
+            ],
+            'mautic_infobip.api_template' => [
+                'path'       => '/infobip/sms-templates/{id}',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::templateAction',
+                'methods'    => ['GET'],
+                'requirements' => ['id' => '\\d+'],
             ],
             'mautic_infobip.api_templates' => [
                 'path'       => '/infobip/sms-templates',
