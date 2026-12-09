@@ -84,7 +84,7 @@ class InfobipApiController extends CommonController
         if (isset($data['dryRun']) && !is_bool($data['dryRun']) && !is_scalar($data['dryRun'])) {
             return $this->fail('dryRun: must be a boolean', 422);
         }
-        $dry  = filter_var($data['dryRun'] ?? true, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true;
+        $dry  = !in_array(strtolower(trim((string) (is_bool($data['dryRun'] ?? null) ? ($data['dryRun'] ? '1' : '0') : ($data['dryRun'] ?? '')))), ['0', 'false'], true);
 
         $number = $em->getRepository(InfobipNumber::class)->find((int) ($data['number'] ?? 0));
 
