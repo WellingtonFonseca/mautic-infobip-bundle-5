@@ -196,8 +196,9 @@ class InfobipApiController extends CommonController
     /** GET /api/infobip/numbers?search=&published=0|1&orderBy=name|id|sender|published&orderByDir=asc|desc&page=1&limit=30 (max 100): the numbers the user may see (no API key). */
     public function numbersAction(EntityManagerInterface $em, ?Request $request = null): JsonResponse
     {
+        $all     = null === $request;
         $request ??= new Request();
-        $rows = [];
+        $rows    = [];
 
         foreach ($em->getRepository(InfobipNumber::class)->findBy([], ['name' => 'ASC']) as $number) {
             if ($this->canViewNumber($number)) {
@@ -205,12 +206,12 @@ class InfobipApiController extends CommonController
             }
         }
 
-        $rows = $this->narrow($request, $rows, ['name', 'sender'], ['id', 'name', 'sender', 'published']);
+        $rows = $this->narrow($request, $rows, ['name', 'sender'], ['id', 'name', 'sender', 'published'], $all);
 
         return new JsonResponse(['total' => $rows['total'], 'page' => $rows['page'], 'limit' => $rows['limit'], 'numbers' => $rows['items']]);
     }
 
-    /** GET /api/infobip/sms-templates/{id}: one template with its variables, the number's name and the campaigns that use it. */
+    /** GET /api/infobip/sms-templates/{id}: one template with its variables, the number's name and the campaigns that use it (campaignUsages is null, not [], when the user lacks campaign view permission). */
     public function templateAction(EntityManagerInterface $em, SmsTemplateUsageFinder $usages, int $id): JsonResponse
     {
         $template = $em->getRepository(InfobipSmsTemplate::class)->find($id);
@@ -225,7 +226,7 @@ class InfobipApiController extends CommonController
             'numberName'     => $number instanceof InfobipNumber && $this->canViewNumber($number) ? $number->getName() : null,
             'variables'      => SmsTemplateText::variables($template->getVariablesJson()),
             'placeholders'   => SmsTemplateText::placeholders((string) $template->getText()),
-            'campaignUsages' => $this->security->isGranted('campaign:campaigns:viewother') ? $usages->findUsages($id) : [],
+            'campaignUsages' => $this->security->isGranted('campaign:campaigns:viewother') ? $usages->findUsages($id) : null,
             'canEdit'        => $this->security->hasEntityAccess('infobip:smstemplates:editown', 'infobip:smstemplates:editother', $template->getCreatedBy()),
             'canDelete'      => $this->security->hasEntityAccess('infobip:smstemplates:deleteown', 'infobip:smstemplates:deleteother', $template->getCreatedBy()),
         ]]);
@@ -234,6 +235,7 @@ class InfobipApiController extends CommonController
     /** GET /api/infobip/sms-templates?search=&numberId=&published=0|1&orderBy=name|id|numberId|published&orderByDir=asc|desc&page=1&limit=30 (max 100). */
     public function templatesAction(EntityManagerInterface $em, ?Request $request = null): JsonResponse
     {
+        $all      = null === $request;
         $request ??= new Request();
         $numberId = $request->query->getInt('numberId', 0);
         $rows     = [];
@@ -244,7 +246,7 @@ class InfobipApiController extends CommonController
             }
         }
 
-        $rows = $this->narrow($request, $rows, ['name', 'description', 'text'], ['id', 'name', 'numberId', 'published']);
+        $rows = $this->narrow($request, $rows, ['name', 'description', 'text'], ['id', 'name', 'numberId', 'published'], $all);
 
         return new JsonResponse(['total' => $rows['total'], 'page' => $rows['page'], 'limit' => $rows['limit'], 'templates' => $rows['items']]);
     }
@@ -340,7 +342,7 @@ class InfobipApiController extends CommonController
      *
      * @return array{items: list<array<string, mixed>>, total: int, page: int, limit: int}
      */
-    private function narrow(Request $request, array $rows, array $searchIn, array $orderIn): array
+    private function narrow(Request $request, array $rows, array $searchIn, array $orderIn, bool $all = false): array
     {
         $search = mb_strtolower(trim((string) $request->query->get('search', '')));
         $flag   = $request->query->get('published');
@@ -366,6 +368,11 @@ class InfobipApiController extends CommonController
         $sign  = 'desc' === strtolower((string) $request->query->get('orderByDir', 'asc')) ? -1 : 1;
         $rows  = array_values($rows);
         usort($rows, static fn (array $a, array $b): int => $sign * (is_string($a[$order]) || is_string($b[$order]) ? strnatcasecmp((string) $a[$order], (string) $b[$order]) : ($a[$order] <=> $b[$order])));
+
+        if ($all) {
+            // No HTTP request (MCP tool call): every visible row, one page.
+            return ['items' => $rows, 'total' => count($rows), 'page' => 1, 'limit' => max(1, count($rows))];
+        }
 
         $limit = min(self::MAX_LIMIT, max(1, $request->query->getInt('limit', 30)));
         $page  = max(1, $request->query->getInt('page', 1));
