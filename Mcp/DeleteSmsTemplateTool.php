@@ -73,7 +73,21 @@ class DeleteSmsTemplateTool extends AbstractInfobipTool
 
         if (409 === $response->getStatusCode()) {
             $body = json_decode((string) $response->getContent(), true);
-            $list = is_array($body) && is_array($body['usages'] ?? null) ? ' Usages: '.json_encode($body['usages'], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+            $body = is_array($body) ? $body : [];
+
+            if (($args['dryRun'] ?? true) === true) {
+                // Dry run: the in-use answer is the useful result, not a failure.
+                return $this->ok(['dryRun' => true, 'wouldDelete' => false, 'usages' => $body['usages'] ?? null]);
+            }
+
+            $usages = $body['usages'] ?? null;
+            if (!is_array($usages)) {
+                $list = ' The list of campaigns is hidden (you lack permission to view campaigns).';
+            } elseif ([] === $usages) {
+                $list = ' No campaign could be listed.';
+            } else {
+                $list = ' Usages: '.json_encode($usages, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
 
             return $this->error('SMS template is in use by a campaign and cannot be deleted.'.$list);
         }

@@ -68,10 +68,22 @@ abstract class AbstractInfobipTool implements AnnotatedToolInterface
         }
 
         if ($response->getStatusCode() >= 400) {
-            return $this->error(is_array($body) && isset($body['errors'][0]['message']) ? (string) $body['errors'][0]['message'] : 'The request failed (HTTP '.$response->getStatusCode().').');
+            $messages = [];
+            foreach (is_array($body) && is_array($body['errors'] ?? null) ? $body['errors'] : [] as $error) {
+                if (is_array($error) && isset($error['message'])) {
+                    $messages[] = (isset($error['field']) && '' !== (string) $error['field'] ? $error['field'].': ' : '').$error['message'];
+                }
+            }
+
+            return $this->error([] !== $messages ? implode('; ', $messages) : 'The request failed (HTTP '.$response->getStatusCode().').');
         }
 
-        return $this->ok(is_array($body) ? $body : []);
+        $body = is_array($body) ? $body : [];
+        if (array_key_exists('changes', $body) && [] === $body['changes']) {
+            $body['changes'] = (object) []; // outputSchema says object: keep {} instead of []
+        }
+
+        return $this->ok($body);
     }
 
     /**
