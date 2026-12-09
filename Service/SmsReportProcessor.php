@@ -65,9 +65,11 @@ class SmsReportProcessor
         $leadId = $send?->getLeadId() ?? (int) $legacy?->getLead()?->getId();
 
         $changed = true;
+        $old     = null;
 
         if ($send instanceof InfobipSmsSend) {
-            $changed = $this->applyToRow($send, $event, $failed, $source);
+            $old     = $this->applyToRow($send, $event, $failed);
+            $changed = null !== $old;
 
             if ($changed) {
                 $this->writeBack($send->getCampaignLogId(), $event);
@@ -84,6 +86,11 @@ class SmsReportProcessor
 
         if ($changed && $failed && InfobipErrorCodes::KIND_ACCOUNT === $kind) {
             $this->raiseAccountError($event, $send);
+        }
+
+        // Last, after the write-back, DNC and account error: a listener that fails or is slow cannot skip them.
+        if ($send instanceof InfobipSmsSend && null !== $old) {
+            $this->notifier->notify($send, $old, $source, $this->occurredAt($event));
         }
     }
 
@@ -103,9 +110,9 @@ class SmsReportProcessor
     }
 
     /**
-     * @return bool whether the row changed (a replay or a stale pending report changes nothing)
+     * @return string|null the status the row had before this report, null when nothing changed (a replay or a stale pending report changes nothing)
      */
-    private function applyToRow(InfobipSmsSend $send, SmsReportEvent $event, bool $failed, string $source): bool
+    private function applyToRow(InfobipSmsSend $send, SmsReportEvent $event, bool $failed): ?string
     {
         $status = match (true) {
             'delivered' === $event->getState() => InfobipSmsSend::STATUS_DELIVERED,
@@ -120,14 +127,14 @@ class SmsReportProcessor
 
         // A message id other than the row's current one is an old message (history only); a non-final report never undoes a final one.
         if ($send->getMessageId() !== $event->getMessageId() || ($final && InfobipSmsSend::STATUS_SENT === $status)) {
-            return false;
+            return null;
         }
 
         $note = trim($event->getStatusName().('' !== $event->getDescription() ? ' - '.$event->getDescription() : ''));
         $last = $send->getHistory()[count($send->getHistory()) - 1] ?? null;
 
         if (null !== $last && $last['status'] === $status && $send->getStatus() === $status && ($send->getReport()['status'] ?? null) === $event->getStatusName()) {
-            return false;
+            return null;
         }
 
         $old = $send->getStatus();
@@ -138,9 +145,8 @@ class SmsReportProcessor
         // The mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
         $this->em->persist($send);
         $this->em->flush();
-        $this->notifier->notify($send, $old, $source);
 
-        return true;
+        return $old;
     }
 
     /**
@@ -202,6 +208,13 @@ class SmsReportProcessor
             'description' => $event->getDescription(),
             'doneAt'      => $event->getDoneAt(),
         ];
+    }
+
+    private function occurredAt(SmsReportEvent $event): ?\DateTimeImmutable
+    {
+        $utc = $this->utc($event->getDoneAt());
+
+        return null === $utc ? null : new \DateTimeImmutable($utc, new \DateTimeZone('UTC'));
     }
 
     private function utc(?string $iso): ?string

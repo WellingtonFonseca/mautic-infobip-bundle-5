@@ -40,7 +40,6 @@ class InfobipSmsSender
         $this->em->persist($send);
         // Flushed before the call: its id is the callbackData, and a send that dies half way still leaves its trace.
         $this->em->flush();
-        $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND);
 
         $answer = $this->client->sendSms($number, $phone, $text, InfobipSmsSend::CALLBACK_PREFIX.$send->getId());
 
@@ -55,6 +54,8 @@ class InfobipSmsSender
         // Persist again: the mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).
         $this->em->persist($send);
         $this->em->flush();
+        // Notified only after the final flush: a listener never runs between the pending row and the call to Infobip.
+        $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND);
         $this->notifier->notify($send, $pending, SmsStatusChangedEvent::SOURCE_SEND);
 
         return $answer + ['sendId' => $send->getId()];
