@@ -304,11 +304,11 @@ class InfobipApiController extends CommonController
         $dry    = $this->flag($data['dryRun'] ?? false);
         $before = $this->templateValues($template);
 
-        if (null !== ($error = $this->applyTemplateData($template, $data, $em, false))) {
-            return $error;
-        }
+        $error = $this->applyTemplateData($template, $data, $em, false) ?? $this->violations($validator, $template);
 
-        if (null !== ($error = $this->violations($validator, $template))) {
+        if (null !== $error) {
+            $em->refresh($template); // never leave the managed template mutated
+
             return $error;
         }
 
@@ -324,7 +324,13 @@ class InfobipApiController extends CommonController
             $model->saveEntity($template);
         }
 
-        return new JsonResponse(['dryRun' => $dry, 'changes' => $changes, 'template' => $this->templateRow($template)]);
+        $row = $this->templateRow($template);
+
+        if ($dry) {
+            $em->refresh($template); // dryRun writes nothing: drop the in-memory changes
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'changes' => $changes, 'template' => $row]);
     }
 
     /**
@@ -345,6 +351,16 @@ class InfobipApiController extends CommonController
         $dry   = $this->flag($this->body($request)['dryRun'] ?? false);
         $clone = clone $template;
         $clone->setIsPublished(false);
+
+        $number = null === $clone->getInfobipNumberId() ? null : $em->getRepository(InfobipNumber::class)->find($clone->getInfobipNumberId());
+
+        if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
+            return $this->fail('infobipNumberId: Infobip number not found', 404);
+        }
+
+        if (!$number->isPublished()) {
+            return $this->fail('infobipNumberId: Infobip number is not published', 422);
+        }
 
         if (!$dry) {
             $model->saveEntity($clone);
@@ -481,7 +497,7 @@ class InfobipApiController extends CommonController
         $errors = [];
 
         foreach ($validator->validate($template) as $violation) {
-            $errors[] = ['code' => 422, 'field' => $violation->getPropertyPath(), 'message' => $this->translator->trans((string) $violation->getMessageTemplate(), $violation->getParameters()) ?: $violation->getMessage()];
+            $errors[] = ['code' => 422, 'field' => $violation->getPropertyPath(), 'message' => (string) $violation->getMessage()];
         }
 
         return [] === $errors ? null : new JsonResponse(['errors' => $errors], 422);
