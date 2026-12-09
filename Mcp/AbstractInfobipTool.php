@@ -62,6 +62,11 @@ abstract class AbstractInfobipTool implements AnnotatedToolInterface
     protected function fromApiResponse(JsonResponse $response): array
     {
         $body = json_decode((string) $response->getContent(), true);
+        if (502 === $response->getStatusCode() && is_array($body) && array_key_exists('sent', $body) && !isset($body['errors'])) {
+            // A send that reached the provider and failed: keep sent=false/sendId/error so the caller can see the outcome.
+            return $this->ok($body);
+        }
+
         if ($response->getStatusCode() >= 400) {
             return $this->error(is_array($body) && isset($body['errors'][0]['message']) ? (string) $body['errors'][0]['message'] : 'The request failed (HTTP '.$response->getStatusCode().').');
         }

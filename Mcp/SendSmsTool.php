@@ -66,6 +66,7 @@ class SendSmsTool extends AbstractInfobipTool
                 'sent'      => ['type' => 'boolean'],
                 'number'    => ['type' => 'integer'],
                 'contactId' => ['type' => 'integer'],
+                'templateId' => ['type' => ['integer', 'null']],
                 'phone'     => ['type' => 'string'],
                 'text'      => ['type' => 'string'],
                 'sendId'    => ['type' => ['integer', 'null']],
