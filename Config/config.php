@@ -116,6 +116,29 @@ return [
                 'methods'      => ['DELETE'],
                 'requirements' => ['id' => '\\d+'],
             ],
+            'mautic_infobip.api_number_create' => [
+                'path'         => '/infobip/numbers',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::createNumberAction',
+                'methods'      => ['POST'],
+            ],
+            'mautic_infobip.api_number_update' => [
+                'path'         => '/infobip/numbers/{id}',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::updateNumberAction',
+                'methods'      => ['PATCH'],
+                'requirements' => ['id' => '\\d+'],
+            ],
+            'mautic_infobip.api_number_clone' => [
+                'path'         => '/infobip/numbers/{id}/clone',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::cloneNumberAction',
+                'methods'      => ['POST'],
+                'requirements' => ['id' => '\\d+'],
+            ],
+            'mautic_infobip.api_number_delete' => [
+                'path'         => '/infobip/numbers/{id}',
+                'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::deleteNumberAction',
+                'methods'      => ['DELETE'],
+                'requirements' => ['id' => '\\d+'],
+            ],
             'mautic_infobip.api_templates' => [
                 'path'       => '/infobip/sms-templates',
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::templatesAction',

@@ -12,6 +12,8 @@ use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use Mautic\LeadBundle\Model\LeadModel;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
+use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\SendCsvExporter;
@@ -252,6 +254,221 @@ class InfobipApiController extends CommonController
         $rows = $this->narrow($request, $rows, ['name', 'description', 'text'], ['id', 'name', 'numberId', 'published'], $all);
 
         return new JsonResponse(['total' => $rows['total'], 'page' => $rows['page'], 'limit' => $rows['limit'], 'templates' => $rows['items']]);
+    }
+
+    private const NUMBER_FIELDS = ['name', 'sender', 'baseUrl', 'optOutKeywords', 'isPublished'];
+
+    /**
+     * POST /api/infobip/numbers  {name, baseUrl, sender?, optOutKeywords?, isPublished?, dryRun?}. Needs infobip:numbers:create. Answers 201 {number, dryRun}.
+     * The API key is UI-only: an apiKey field is refused (422), the number is created without a key (hasApiKey false) and the key is typed on the Numbers screen.
+     */
+    public function createNumberAction(Request $request, EntityManagerInterface $em, InfobipNumberModel $model, ValidatorInterface $validator, TranslatorInterface $translator): JsonResponse
+    {
+        if (!$this->security->isGranted('infobip:numbers:create')) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $data = $this->body($request);
+        $dry  = $this->flag($data['dryRun'] ?? false);
+        $new  = new InfobipNumber();
+
+        if (null !== ($error = $this->applyNumberData($new, $data, true)) || null !== ($error = $this->numberViolations($validator, $translator, $new))) {
+            return $error;
+        }
+
+        if (!$dry) {
+            $model->saveEntity($new);
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'number' => $this->numberWriteRow($new)], $dry ? 200 : 201);
+    }
+
+    /**
+     * PATCH /api/infobip/numbers/{id}  any of {name, sender, baseUrl, optOutKeywords, isPublished, dryRun?}; partial. isPublished alone = publish/unpublish.
+     * Needs edit own/other. A new baseUrl clears the tested permissions (as the screen). Answers {number, changes: {field: {from, to}}, dryRun}.
+     */
+    public function updateNumberAction(Request $request, EntityManagerInterface $em, InfobipNumberModel $model, ValidatorInterface $validator, TranslatorInterface $translator, int $id): JsonResponse
+    {
+        $number = $em->getRepository(InfobipNumber::class)->find($id);
+
+        if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
+            return $this->fail('Infobip number not found', 404);
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:numbers:editown', 'infobip:numbers:editother', $number->getCreatedBy())) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $data   = $this->body($request);
+        $dry    = $this->flag($data['dryRun'] ?? false);
+        $before = $this->numberValues($number);
+
+        $error = $this->applyNumberData($number, $data, false) ?? $this->numberViolations($validator, $translator, $number);
+
+        if (null !== $error) {
+            $em->refresh($number); // never leave the managed number mutated
+
+            return $error;
+        }
+
+        $changes = [];
+
+        foreach ($this->numberValues($number) as $field => $value) {
+            if ($value !== $before[$field]) {
+                $changes[$field] = ['from' => $before[$field], 'to' => $value];
+            }
+        }
+
+        if (!$dry && [] !== $changes) {
+            $model->saveEntity($number);
+        }
+
+        $row = $this->numberWriteRow($number);
+
+        if ($dry) {
+            $em->refresh($number);
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'changes' => $changes, 'number' => $row]);
+    }
+
+    /**
+     * POST /api/infobip/numbers/{id}/clone  {dryRun?}: an unpublished copy of a number the user can view; needs create. Answers 201 {number}.
+     * As the screen's Clone, the copy keeps the (encrypted) API key, Base URL and sender server-side, so it has hasApiKey like the source; the key is never in the answer.
+     * The copy gets its own webhook token and empty tested permissions.
+     */
+    public function cloneNumberAction(Request $request, EntityManagerInterface $em, InfobipNumberModel $model, int $id): JsonResponse
+    {
+        $number = $em->getRepository(InfobipNumber::class)->find($id);
+
+        if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
+            return $this->fail('Infobip number not found', 404);
+        }
+
+        if (!$this->security->isGranted('infobip:numbers:create')) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $dry   = $this->flag($this->body($request)['dryRun'] ?? false);
+        $clone = clone $number;
+        $clone->setIsPublished(false);
+        $clone->setPermissions([]);
+
+        if (!$dry) {
+            $model->saveEntity($clone);
+        }
+
+        return new JsonResponse(['dryRun' => $dry, 'number' => $this->numberWriteRow($clone)], $dry ? 200 : 201);
+    }
+
+    /**
+     * DELETE /api/infobip/numbers/{id}?dryRun=true: needs delete own/other. 409 {templates, templateCount, sendCount} when templates reference the number
+     * (templates = those the user may view); with no template the number is deleted (its sends stay in the log) and the answer has the counts.
+     */
+    public function deleteNumberAction(Request $request, EntityManagerInterface $em, InfobipNumberModel $model, int $id): JsonResponse
+    {
+        $number = $em->getRepository(InfobipNumber::class)->find($id);
+
+        if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
+            return $this->fail('Infobip number not found', 404);
+        }
+
+        if (!$this->security->hasEntityAccess('infobip:numbers:deleteown', 'infobip:numbers:deleteother', $number->getCreatedBy())) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $dry       = $this->flag($request->query->get('dryRun', $this->body($request)['dryRun'] ?? false));
+        $templates = $em->getRepository(InfobipSmsTemplate::class)->findBy(['infobipNumberId' => $id], ['name' => 'ASC']);
+        $sendCount = (int) $em->getRepository(InfobipSmsSend::class)->count(['numberId' => $id]);
+        $counts    = ['templateCount' => count($templates), 'sendCount' => $sendCount];
+        $visible   = array_values(array_map(fn (InfobipSmsTemplate $t): array => $this->templateRow($t), array_filter($templates, fn (InfobipSmsTemplate $t): bool => $this->canViewTemplate($t))));
+        $row       = $this->numberRow($number);
+
+        if ([] !== $templates) {
+            return new JsonResponse(['errors' => [['code' => 409, 'message' => 'Infobip number is used by SMS templates']], 'dryRun' => $dry, 'wouldDelete' => false, 'templates' => $visible] + $counts, 409);
+        }
+
+        if ($dry) {
+            return new JsonResponse(['dryRun' => true, 'wouldDelete' => true, 'templates' => [], 'number' => $row] + $counts);
+        }
+
+        $model->deleteEntity($number);
+
+        return new JsonResponse(['dryRun' => false, 'deleted' => true, 'templates' => [], 'number' => $row] + $counts);
+    }
+
+    /** @return array<string, mixed> */
+    private function numberValues(InfobipNumber $number): array
+    {
+        return ['name' => $number->getName(), 'sender' => $number->getSender(), 'baseUrl' => $number->getBaseUrl(), 'optOutKeywords' => $number->getOptOutKeywords(), 'isPublished' => $number->isPublished()];
+    }
+
+    /** The number as the writes answer it: numberRow + baseUrl, optOutKeywords, hasApiKey. Never the key nor the webhook token. */
+    private function numberWriteRow(InfobipNumber $number): array
+    {
+        return $this->numberRow($number) + ['baseUrl' => $number->getBaseUrl(), 'optOutKeywords' => $number->getOptOutKeywords(), 'hasApiKey' => '' !== (string) $number->getApiKey()];
+    }
+
+    /** Copies the sent fields onto the number; an apiKey (or plainApiKey) is refused, it is set only on the screen. */
+    private function applyNumberData(InfobipNumber $number, array $data, bool $creating): ?JsonResponse
+    {
+        if (array_key_exists('apiKey', $data) || array_key_exists('plainApiKey', $data)) {
+            return $this->fail('apiKey: not accepted by the API; type the key on the Numbers screen', 422);
+        }
+
+        if (!$creating && [] === array_intersect(self::NUMBER_FIELDS, array_keys($data))) {
+            return $this->fail('Nothing to update: send at least one of '.implode(', ', self::NUMBER_FIELDS), 422);
+        }
+
+        foreach (['name', 'sender', 'baseUrl', 'optOutKeywords'] as $key) {
+            if (array_key_exists($key, $data) && null !== $data[$key] && !is_string($data[$key])) {
+                return $this->fail($key.': must be a string', 422);
+            }
+        }
+
+        if (array_key_exists('name', $data)) {
+            $number->setName(null === $data['name'] ? null : trim($data['name']));
+        }
+
+        if (array_key_exists('sender', $data)) {
+            $number->setSender($data['sender']);
+        }
+
+        if (array_key_exists('baseUrl', $data)) {
+            $number->setBaseUrl($data['baseUrl']);
+        }
+
+        if (array_key_exists('optOutKeywords', $data)) {
+            $number->setOptOutKeywords($data['optOutKeywords']);
+        }
+
+        if (array_key_exists('isPublished', $data)) {
+            if (!is_bool($data['isPublished']) && !in_array($data['isPublished'], [0, 1, '0', '1', 'true', 'false'], true)) {
+                return $this->fail('isPublished: must be a boolean', 422);
+            }
+
+            $number->setIsPublished($this->flag($data['isPublished']));
+        }
+
+        return null;
+    }
+
+    /** The form's rules as a 422 answer; the missing key is not an error here (the key is UI-only, a number without key has hasApiKey false). */
+    private function numberViolations(ValidatorInterface $validator, TranslatorInterface $translator, InfobipNumber $number): ?JsonResponse
+    {
+        $errors = [];
+
+        foreach ($validator->validate($number) as $violation) {
+            if ('plainApiKey' === $violation->getPropertyPath()) {
+                continue;
+            }
+
+            $message  = (string) $violation->getMessage();
+            $key      = (string) $violation->getMessageTemplate();
+            $errors[] = ['code' => 422, 'field' => $violation->getPropertyPath(), 'message' => $message === $key ? $translator->trans($key, $violation->getParameters()) : $message];
+        }
+
+        return [] === $errors ? null : new JsonResponse(['errors' => $errors], 422);
     }
 
     private const TEMPLATE_FIELDS = ['name', 'description', 'infobipNumberId', 'text', 'variablesJson', 'isPublished'];

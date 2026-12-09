@@ -55,7 +55,8 @@ class InfobipNumber extends FormEntity
      */
     public function __clone()
     {
-        $this->id = null;
+        $this->id          = null;
+        $this->reportToken = null; // each number has its own secret webhook URL: a copy must not share it
 
         parent::__clone();
     }
