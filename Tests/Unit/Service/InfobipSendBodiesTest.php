@@ -11,6 +11,7 @@ use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
+use MauticPlugin\MauticInfobipBundle\Service\SmsStatusNotifier;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -64,7 +65,7 @@ class InfobipSendBodiesTest extends TestCase
         $client = $this->createMock(InfobipClient::class);
         $client->method('sendSms')->willReturn(['accepted' => false, 'status' => 400, 'messageId' => null, 'error' => 'bad', 'response' => '{"e":1}', 'code' => 'X', 'request' => '{"messages":[]}']);
 
-        (new InfobipSmsSender($em, $client))->send($this->createMock(InfobipNumber::class), 7, '5511', 'oi');
+        (new InfobipSmsSender($em, $client, $this->createMock(SmsStatusNotifier::class)))->send($this->createMock(InfobipNumber::class), 7, '5511', 'oi');
 
         $row = $persisted[0];
         $this->assertSame('{"messages":[]}', $row->getRequestBody());
@@ -82,7 +83,7 @@ class InfobipSendBodiesTest extends TestCase
         $client = $this->createMock(InfobipClient::class);
         $client->method('sendSms')->willReturn(['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'send not enabled', 'response' => '', 'code' => null]);
 
-        (new InfobipSmsSender($em, $client))->send($this->createMock(InfobipNumber::class), 7, '5511', 'oi');
+        (new InfobipSmsSender($em, $client, $this->createMock(SmsStatusNotifier::class)))->send($this->createMock(InfobipNumber::class), 7, '5511', 'oi');
 
         $this->assertNull($persisted[0]->getRequestBody());
         $this->assertNull($persisted[0]->getResponseBody());

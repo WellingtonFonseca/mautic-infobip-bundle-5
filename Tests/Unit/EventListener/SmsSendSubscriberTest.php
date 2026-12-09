@@ -65,7 +65,7 @@ class SmsSendSubscriberTest extends TestCase
         $this->event->method('getContacts')->willReturn([77 => $this->contact]);
         $this->event->method('getPending')->willReturn(new ArrayCollection([77 => $this->log]));
 
-        (new SmsSendSubscriber($this->templateModel, $this->numberModel, new InfobipSmsSender($this->createMock(EntityManagerInterface::class), $this->client), $this->dnc, $translator))->onSmsSend($this->event);
+        (new SmsSendSubscriber($this->templateModel, $this->numberModel, new InfobipSmsSender($this->createMock(EntityManagerInterface::class), $this->client, $this->createMock(\MauticPlugin\MauticInfobipBundle\Service\SmsStatusNotifier::class)), $this->dnc, $translator))->onSmsSend($this->event);
     }
 
     private function template(): InfobipSmsTemplate
