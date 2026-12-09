@@ -376,12 +376,8 @@ class InfobipApiController extends CommonController
     {
         $number = $em->getRepository(InfobipNumber::class)->find($id);
 
-        if (!$number instanceof InfobipNumber) {
+        if (!$number instanceof InfobipNumber || !$this->canViewNumber($number)) {
             return $this->fail('Infobip number not found', 404);
-        }
-
-        if (!$this->canViewNumber($number)) {
-            return $this->fail('Access denied', 403);
         }
 
         $result = $client->checkPermissions($number);
@@ -435,7 +431,13 @@ class InfobipApiController extends CommonController
             return $this->fail($translator->trans('mautic.infobip.number.sendtest.inactive'), 422);
         }
 
-        $phone = preg_replace('/[\s().-]+/', '', (string) ($this->body($request)['phone'] ?? ''));
+        $rawPhone = $this->body($request)['phone'] ?? '';
+
+        if (!is_string($rawPhone) && !is_int($rawPhone)) {
+            return $this->fail('phone: must be a string', 422);
+        }
+
+        $phone = preg_replace('/[\s().-]+/', '', (string) $rawPhone);
 
         if (!is_string($phone) || 1 !== preg_match('/^\+?\d{8,15}$/', $phone)) {
             return $this->fail($translator->trans('mautic.infobip.number.sendtest.phone_invalid'), 422);
