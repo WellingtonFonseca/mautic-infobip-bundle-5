@@ -23,6 +23,9 @@ class SmsRecoverService
 {
     public const MAX_AGE_HOURS = 48;
 
+    /** Infobip calls allowed in one REST request. */
+    public const REST_MAX_CALLS = 10;
+
     /** Dedicated permission (not admin-only): roles grant it in Settings > Roles > Infobip. */
     public const PERMISSION = 'infobip:sendsrecover:recover';
 
@@ -42,20 +45,22 @@ class SmsRecoverService
     }
 
     /**
+     * @param int|null $maxCalls cap of Infobip calls in this run (REST uses it so a request cannot run for minutes); null = unlimited (CLI).
+     *                           When the cap stops the run, truncated is true and remaining counts the sends not asked yet: run again
      * @param bool $dryRun true: only counts the sends that would be asked about; Infobip is not called, nothing is changed
      *
-     * @return array{dryRun: bool, maxAgeHours: int, candidates: int, numbers: int, asked: int, applied: int, unknown: int, calls: int, skipped_numbers: int, errors: int}
+     * @return array{dryRun: bool, maxAgeHours: int, candidates: int, numbers: int, asked: int, applied: int, unknown: int, calls: int, skippedNumbers: int, errors: int, truncated: bool, remaining: int}
      *
      * @throws \InvalidArgumentException when $maxAgeHours is not 1 to 48
      */
-    public function recover(int $maxAgeHours = self::MAX_AGE_HOURS, bool $dryRun = false): array
+    public function recover(int $maxAgeHours = self::MAX_AGE_HOURS, bool $dryRun = false, ?int $maxCalls = null): array
     {
         if ($maxAgeHours < 1 || $maxAgeHours > self::MAX_AGE_HOURS) {
             throw new \InvalidArgumentException('maxAgeHours must be a whole number from 1 to 48.');
         }
 
         $pending = $this->pendingByNumber(new \DateTimeImmutable(sprintf('-%d hours', $maxAgeHours), new \DateTimeZone('UTC')));
-        $summary = ['dryRun' => $dryRun, 'maxAgeHours' => $maxAgeHours, 'candidates' => 0, 'numbers' => 0, 'asked' => 0, 'applied' => 0, 'unknown' => 0, 'calls' => 0, 'skipped_numbers' => 0, 'errors' => 0];
+        $summary = ['dryRun' => $dryRun, 'maxAgeHours' => $maxAgeHours, 'candidates' => 0, 'numbers' => 0, 'asked' => 0, 'applied' => 0, 'unknown' => 0, 'calls' => 0, 'skippedNumbers' => 0, 'errors' => 0, 'truncated' => false, 'remaining' => 0];
 
         foreach ($pending as $numberId => $sends) {
             $number = $this->em->getRepository(InfobipNumber::class)->find($numberId);
@@ -68,8 +73,12 @@ class SmsRecoverService
             ++$summary['numbers'];
 
             if (!$dryRun) {
-                $this->recoverNumber($number, $sends, $summary);
+                $this->recoverNumber($number, $sends, $summary, $maxCalls);
             }
+        }
+
+        if ($summary['truncated']) {
+            $summary['remaining'] = $summary['candidates'] - $summary['asked'];
         }
 
         return $summary;
@@ -79,18 +88,24 @@ class SmsRecoverService
      * @param array<string, int> $sends   message id => send id
      * @param array<string, int|bool> $summary
      */
-    private function recoverNumber(InfobipNumber $number, array $sends, array &$summary): void
+    private function recoverNumber(InfobipNumber $number, array $sends, array &$summary, ?int $maxCalls): void
     {
         $numberId = (int) $number->getId();
 
         foreach (array_chunk($sends, InfobipClient::LOGS_MAX_IDS, true) as $chunk) {
+            if (null !== $maxCalls && $summary['calls'] >= $maxCalls) {
+                $summary['truncated'] = true;
+
+                return;
+            }
+
             $answer = $this->client->fetchLogs($number, array_map('strval', array_keys($chunk)));
             ++$summary['calls'];
             $summary['asked'] += count($chunk);
 
             if (!$answer['ok']) {
                 if (403 === $answer['status']) {
-                    ++$summary['skipped_numbers'];
+                    ++$summary['skippedNumbers'];
                     $this->logger->warning('Infobip: the key of the number cannot read message logs (scope sms:logs:read); delivery status recovery skipped.', ['number_id' => $numberId]);
                 } else {
                     ++$summary['errors'];
@@ -135,10 +150,8 @@ class SmsRecoverService
     {
         $pending = [];
 
-        foreach ($this->em->getRepository(InfobipSmsSend::class)->findUnsettled($since) as $send) {
-            if (null !== $send->getNumberId() && null !== $send->getMessageId()) {
-                $pending[$send->getNumberId()][$send->getMessageId()] = (int) $send->getId();
-            }
+        foreach ($this->em->getRepository(InfobipSmsSend::class)->findUnsettledRows($since) as $row) {
+            $pending[(int) $row['numberId']][(string) $row['messageId']] = (int) $row['id'];
         }
 
         return $pending;

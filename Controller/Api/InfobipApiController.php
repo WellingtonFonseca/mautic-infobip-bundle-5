@@ -826,7 +826,7 @@ class InfobipApiController extends CommonController
     /**
      * POST /api/infobip/sms-sends/recover  {maxAgeHours?: 1..48 (default 48), dryRun?: true}
      * Asks Infobip for the status of the sends whose delivery report did not arrive (same as infobip:sms:recover). dryRun (default true):
-     * only counts the candidates, Infobip is not called. Needs infobip:sendsrecover:recover. Answers counts only.
+     * only counts the candidates, Infobip is not called. Needs infobip:sendsrecover:recover. Answers counts only; at most REST_MAX_CALLS Infobip calls per request (truncated/remaining tell to call again).
      */
     public function recoverSendsAction(Request $request, SmsRecoverService $recover): JsonResponse
     {
@@ -851,7 +851,7 @@ class InfobipApiController extends CommonController
 
         $dry = !in_array(is_bool($rawDry) ? ($rawDry ? '1' : '0') : strtolower(trim((string) $rawDry)), ['0', 'false'], true);
 
-        return new JsonResponse($recover->recover($hours, $dry));
+        return new JsonResponse($recover->recover($hours, $dry, SmsRecoverService::REST_MAX_CALLS));
     }
 
     /** GET /api/infobip/sms-sends?campaign=&template=&number=&source=&status=&search=&from=Y-m-d&to=Y-m-d&page=1&limit=30 (max 100). */

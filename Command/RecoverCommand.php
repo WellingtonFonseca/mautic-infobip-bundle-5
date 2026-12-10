@@ -46,7 +46,7 @@ class RecoverCommand extends Command
 
         $summary = $this->recover->recover($hours);
 
-        $output->writeln(sprintf('infobip: asked %d, applied %d, unknown %d, %d calls, %d numbers without logs scope, %d errors', $summary['asked'], $summary['applied'], $summary['unknown'], $summary['calls'], $summary['skipped_numbers'], $summary['errors']));
+        $output->writeln(sprintf('infobip: asked %d, applied %d, unknown %d, %d calls, %d numbers without logs scope, %d errors', $summary['asked'], $summary['applied'], $summary['unknown'], $summary['calls'], $summary['skippedNumbers'], $summary['errors']));
 
         return 0 === $summary['errors'] ? Command::SUCCESS : Command::FAILURE;
     }
