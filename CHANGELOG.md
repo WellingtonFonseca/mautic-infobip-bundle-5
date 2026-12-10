@@ -14,6 +14,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.27.0 -->
 <!-- v0.28.0 -->
 <!-- v0.29.0 -->
+<!-- v0.30.0 -->
 - API REST: recuperar o status de disparos de SMS sem relatório de entrega (POST /api/infobip/sms-sends/recover, como o comando infobip:sms:recover), com maxAgeHours, dryRun (padrão true) e afterId; se a resposta vier cortada, use nextAfterId como próximo afterId; afterId negativo dá erro 422. Exige a permissão de recuperar disparos
 - MCP: novas ferramentas de IA para números de SMS: testar a conexão (por padrão só testa e mostra o que seria salvo; só grava as permissões com dryRun=false e acesso de edição) e enviar o SMS de teste (por padrão só mostra a prévia; só envia de verdade com dryRun=false, para um número publicado)
 - API REST: testar as permissões de um número (POST /api/infobip/numbers/{id}/test) e enviar um SMS de teste (POST /api/infobip/numbers/{id}/send-test), como os botões da tela
