@@ -853,7 +853,7 @@ class InfobipApiController extends CommonController
 
         $rawAfter = $data['afterId'] ?? 0;
 
-        if (!is_int($rawAfter) && !(is_string($rawAfter) && ctype_digit($rawAfter))) {
+        if (!(is_int($rawAfter) && $rawAfter >= 0) && !(is_string($rawAfter) && ctype_digit($rawAfter))) {
             return $this->fail('afterId: must be a whole number, 0 or more', 422);
         }
 
