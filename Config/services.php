@@ -24,7 +24,7 @@ return function (ContainerConfigurator $configurator): void {
         }
         // Recipes need MarkdownPrompt, which older MCP bundles lack.
         if (class_exists(\MauticPlugin\MauticMcpBundle\Mcp\Prompt\MarkdownPrompt::class)) {
-            array_map(static fn (string $mcpRecipe) => $services->set('infobip.mcp.recipe.'.$mcpRecipe, \MauticPlugin\MauticMcpBundle\Mcp\Prompt\MarkdownPrompt::class)->args([__DIR__.'/../Mcp/Recipes/'.$mcpRecipe.'.md'])->tag('mautic_mcp.prompt'), ['infobip-send-sms', 'infobip-sms-troubleshoot']);
+            array_map(static fn (string $mcpRecipe) => $services->set('infobip.mcp.recipe.'.$mcpRecipe, \MauticPlugin\MauticMcpBundle\Mcp\Prompt\MarkdownPrompt::class)->args([__DIR__.'/../Mcp/Recipes/'.$mcpRecipe.'.md'])->tag('mautic_mcp.prompt'), ['infobip-send-sms', 'infobip-sms-troubleshoot', 'infobip-manage-templates', 'infobip-onboard-number', 'infobip-recover-statuses']);
         }
     }
 

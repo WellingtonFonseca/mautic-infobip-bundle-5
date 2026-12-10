@@ -10,6 +10,7 @@ The user says an SMS did not arrive, or `infobip_send_sms` answered `sent: false
 
 ## You need
 - The contact id, or the `sendId` / Infobip message id when you already have it (then go to step 3).
+- Without a contact: filter all sends with `infobip_list_sms_sends` (needs permission to view all sends): `status` (e.g. `failed`), `number`, `template`, `campaign`, `source`, `from`/`to` (Y-m-d), `search`. Valid values: `infobip_sms_send_filter_options`. Then go to step 3.
 
 ## Steps
 1. Call `infobip_list_contact_sms_sends` with `{"contactId": <id>}` (page with `start`/`limit` if `total` is larger than the page).
@@ -26,6 +27,7 @@ The user says an SMS did not arrive, or `infobip_send_sms` answered `sent: false
    - Contact under do-not-contact for SMS: do not retry; the contact opted out.
    - Account or number error (credentials, balance, sender not allowed): an admin must fix the Infobip number or account; list it with `infobip_list_numbers`.
    - Temporary failure (pending too long, operator error): retry later with the recipe `infobip-send-sms`.
+   - Many sends stuck in `pending`/`sent` without report: use the recipe `infobip-recover-statuses`.
    Do not resend by yourself; sending needs the user's yes in that recipe.
 
 ## Verify
