@@ -60,6 +60,11 @@ return [
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendsExportAction',
                 'methods'    => ['GET'],
             ],
+            'mautic_infobip.api_sends_recover' => [
+                'path'       => '/infobip/sms-sends/recover',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::recoverSendsAction',
+                'methods'    => ['POST'],
+            ],
             'mautic_infobip.api_send' => [
                 'path'       => '/infobip/sms-sends/{id}',
                 'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\Api\\InfobipApiController::sendAction',

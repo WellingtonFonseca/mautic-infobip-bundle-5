@@ -20,6 +20,7 @@ use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\SendCsvExporter;
 use MauticPlugin\MauticInfobipBundle\Service\SendFilters;
 use MauticPlugin\MauticInfobipBundle\Service\SendListReader;
+use MauticPlugin\MauticInfobipBundle\Service\SmsRecoverService;
 use MauticPlugin\MauticInfobipBundle\Service\SmsTemplateText;
 use MauticPlugin\MauticInfobipBundle\Service\SmsTemplateUsageFinder;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -820,6 +821,37 @@ class InfobipApiController extends CommonController
         }
 
         return [] === $errors ? null : new JsonResponse(['errors' => $errors], 422);
+    }
+
+    /**
+     * POST /api/infobip/sms-sends/recover  {maxAgeHours?: 1..48 (default 48), dryRun?: true}
+     * Asks Infobip for the status of the sends whose delivery report did not arrive (same as infobip:sms:recover). dryRun (default true):
+     * only counts the candidates, Infobip is not called. Needs infobip:sendsrecover:recover. Answers counts only.
+     */
+    public function recoverSendsAction(Request $request, SmsRecoverService $recover): JsonResponse
+    {
+        if (!$recover->isAllowed()) {
+            return $this->fail('Access denied', 403);
+        }
+
+        $json = json_decode($request->getContent() ?: '[]', true);
+        $data = array_replace($request->request->all(), is_array($json) ? $json : []);
+        $raw  = $data['maxAgeHours'] ?? SmsRecoverService::MAX_AGE_HOURS;
+        $hours = (is_int($raw) || (is_string($raw) && ctype_digit($raw))) ? (int) $raw : 0;
+
+        if ($hours < 1 || $hours > SmsRecoverService::MAX_AGE_HOURS) {
+            return $this->fail('maxAgeHours: must be a whole number from 1 to 48', 422);
+        }
+
+        $rawDry = $data['dryRun'] ?? true;
+
+        if (!is_bool($rawDry) && !in_array(strtolower(trim((string) (is_scalar($rawDry) ? $rawDry : 'x'))), ['0', '1', 'true', 'false'], true)) {
+            return $this->fail('dryRun: must be a boolean', 422);
+        }
+
+        $dry = !in_array(is_bool($rawDry) ? ($rawDry ? '1' : '0') : strtolower(trim((string) $rawDry)), ['0', 'false'], true);
+
+        return new JsonResponse($recover->recover($hours, $dry));
     }
 
     /** GET /api/infobip/sms-sends?campaign=&template=&number=&source=&status=&search=&from=Y-m-d&to=Y-m-d&page=1&limit=30 (max 100). */

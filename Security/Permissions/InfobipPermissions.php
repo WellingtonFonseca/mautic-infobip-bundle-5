@@ -20,6 +20,8 @@ class InfobipPermissions extends AbstractPermissions
         $this->addExtendedPermissions('numbers');
         $this->addExtendedPermissions('smstemplates');
         $this->addExtendedPermissions('sends');
+        // Dedicated, so a role can grant the recovery of SMS statuses without admin rights (MAU-83 decision 2).
+        $this->addCustomPermission('sendsrecover', ['recover' => 2, 'full' => 1024]);
     }
 
     public function getName(): string
@@ -32,5 +34,6 @@ class InfobipPermissions extends AbstractPermissions
         $this->addExtendedFormFields('infobip', 'numbers', $builder, $data);
         $this->addExtendedFormFields('infobip', 'smstemplates', $builder, $data);
         $this->addExtendedFormFields('infobip', 'sends', $builder, $data);
+        $this->addCustomFormFields('infobip', 'sendsrecover', $builder, 'mautic.infobip.permissions.sendsrecover', ['mautic.infobip.permissions.recover' => 'recover', 'mautic.core.permissions.full' => 'full'], $data);
     }
 }
