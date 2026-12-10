@@ -46,21 +46,31 @@ class SmsRecoverService
 
     /**
      * @param int|null $maxCalls cap of Infobip calls in this run (REST uses it so a request cannot run for minutes); null = unlimited (CLI).
-     *                           When the cap stops the run, truncated is true and remaining counts the sends not asked yet: run again
+     *                           When the cap stops the run, truncated is true, remaining counts the sends not asked yet and nextAfterId
+     *                           is the cursor to pass as $afterId in the next run (sends asked but still open are not asked again)
      * @param bool $dryRun true: only counts the sends that would be asked about; Infobip is not called, nothing is changed
+     * @param int $afterId only sends with id greater than this are considered (cursor from a truncated run); 0 = from the start
      *
-     * @return array{dryRun: bool, maxAgeHours: int, candidates: int, numbers: int, asked: int, applied: int, unknown: int, calls: int, skippedNumbers: int, errors: int, truncated: bool, remaining: int}
+     * @return array{dryRun: bool, maxAgeHours: int, candidates: int, numbers: int, asked: int, applied: int, unknown: int, calls: int, skippedNumbers: int, skippedSends: int, errors: int, truncated: bool, remaining: int, nextAfterId: int|null}
      *
-     * @throws \InvalidArgumentException when $maxAgeHours is not 1 to 48
+     * @throws \InvalidArgumentException when $maxAgeHours is not 1 to 48, or $afterId is negative
      */
-    public function recover(int $maxAgeHours = self::MAX_AGE_HOURS, bool $dryRun = false, ?int $maxCalls = null): array
+    public function recover(int $maxAgeHours = self::MAX_AGE_HOURS, bool $dryRun = false, ?int $maxCalls = null, int $afterId = 0): array
     {
         if ($maxAgeHours < 1 || $maxAgeHours > self::MAX_AGE_HOURS) {
             throw new \InvalidArgumentException('maxAgeHours must be a whole number from 1 to 48.');
         }
 
-        $pending = $this->pendingByNumber(new \DateTimeImmutable(sprintf('-%d hours', $maxAgeHours), new \DateTimeZone('UTC')));
-        $summary = ['dryRun' => $dryRun, 'maxAgeHours' => $maxAgeHours, 'candidates' => 0, 'numbers' => 0, 'asked' => 0, 'applied' => 0, 'unknown' => 0, 'calls' => 0, 'skippedNumbers' => 0, 'errors' => 0, 'truncated' => false, 'remaining' => 0];
+        if ($afterId < 0) {
+            throw new \InvalidArgumentException('afterId must be a whole number, 0 or more.');
+        }
+
+        $pending = $this->pendingByNumber(new \DateTimeImmutable(sprintf('-%d hours', $maxAgeHours), new \DateTimeZone('UTC')), $afterId);
+        $summary = ['dryRun' => $dryRun, 'maxAgeHours' => $maxAgeHours, 'candidates' => 0, 'numbers' => 0, 'asked' => 0, 'applied' => 0, 'unknown' => 0, 'calls' => 0, 'skippedNumbers' => 0, 'skippedSends' => 0, 'errors' => 0, 'truncated' => false, 'remaining' => 0, 'nextAfterId' => null];
+
+        /** @var array<int, InfobipNumber> $numbers */
+        $numbers = [];
+        $chunks  = [];
 
         foreach ($pending as $numberId => $sends) {
             $number = $this->em->getRepository(InfobipNumber::class)->find($numberId);
@@ -69,88 +79,112 @@ class SmsRecoverService
                 continue;
             }
 
+            $numbers[$numberId] = $number;
             $summary['candidates'] += count($sends);
             ++$summary['numbers'];
 
-            if (!$dryRun) {
-                $this->recoverNumber($number, $sends, $summary, $maxCalls);
+            foreach (array_chunk($sends, InfobipClient::LOGS_MAX_IDS, true) as $chunk) {
+                $chunks[] = [$numberId, $chunk];
             }
         }
 
-        if ($summary['truncated']) {
-            $summary['remaining'] = $summary['candidates'] - $summary['asked'];
+        if ($dryRun) {
+            return $summary;
+        }
+
+        // Oldest send first, whatever its number: the cursor of a truncated run is then the first send not asked yet.
+        usort($chunks, static fn (array $x, array $y): int => min($x[1]) <=> min($y[1]));
+        $skipped = [];
+
+        foreach ($chunks as [$numberId, $chunk]) {
+            if (isset($skipped[$numberId])) {
+                $summary['skippedSends'] += count($chunk);
+
+                continue;
+            }
+
+            if (null !== $maxCalls && $summary['calls'] >= $maxCalls) {
+                $summary['truncated']   = true;
+                $summary['nextAfterId'] = min($chunk) - 1;
+                $summary['remaining']   = $summary['candidates'] - $summary['asked'] - $summary['skippedSends'];
+
+                return $summary;
+            }
+
+            if (!$this->recoverChunk($numbers[$numberId], $chunk, $summary)) {
+                $skipped[$numberId] = true;
+            }
         }
 
         return $summary;
     }
 
     /**
-     * @param array<string, int> $sends   message id => send id
-     * @param array<string, int|bool> $summary
+     * @param array<string, int> $chunk   message id => send id
+     * @param array<string, int|bool|null> $summary
+     *
+     * @return bool false when the key cannot read the logs (403): the other sends of the number are skipped
      */
-    private function recoverNumber(InfobipNumber $number, array $sends, array &$summary, ?int $maxCalls): void
+    private function recoverChunk(InfobipNumber $number, array $chunk, array &$summary): bool
     {
         $numberId = (int) $number->getId();
 
-        foreach (array_chunk($sends, InfobipClient::LOGS_MAX_IDS, true) as $chunk) {
-            if (null !== $maxCalls && $summary['calls'] >= $maxCalls) {
-                $summary['truncated'] = true;
+        $answer = $this->client->fetchLogs($number, array_map('strval', array_keys($chunk)));
+        ++$summary['calls'];
 
-                return;
+        if (!$answer['ok']) {
+            if (403 === $answer['status']) {
+                ++$summary['skippedNumbers'];
+                $summary['skippedSends'] += count($chunk);
+                $this->logger->warning('Infobip: the key of the number cannot read message logs (scope sms:logs:read); delivery status recovery skipped.', ['number_id' => $numberId]);
+
+                return false;
             }
 
-            $answer = $this->client->fetchLogs($number, array_map('strval', array_keys($chunk)));
-            ++$summary['calls'];
             $summary['asked'] += count($chunk);
+            ++$summary['errors'];
+            $this->logger->warning('Infobip: message logs could not be read.', ['number_id' => $numberId, 'status' => $answer['status']]);
 
-            if (!$answer['ok']) {
-                if (403 === $answer['status']) {
-                    ++$summary['skippedNumbers'];
-                    $this->logger->warning('Infobip: the key of the number cannot read message logs (scope sms:logs:read); delivery status recovery skipped.', ['number_id' => $numberId]);
-                } else {
-                    ++$summary['errors'];
-                    $this->logger->warning('Infobip: message logs could not be read.', ['number_id' => $numberId, 'status' => $answer['status']]);
-
-                    continue;
-                }
-
-                return;
-            }
-
-            $found = [];
-
-            foreach ($answer['results'] as $result) {
-                $messageId = (string) ($result['messageId'] ?? '');
-                // The logs do not echo callbackData: the send id is what we selected the message by.
-                $event = isset($chunk[$messageId]) ? SmsReportMapper::toEvent($numberId, $result, InfobipSmsSend::CALLBACK_PREFIX.$chunk[$messageId]) : null;
-
-                if (null === $event) {
-                    continue;
-                }
-
-                $found[$messageId] = true;
-
-                try {
-                    $this->processor->process($event, SmsStatusChangedEvent::SOURCE_RECOVER);
-                    ++$summary['applied'];
-                } catch (\Throwable $e) {
-                    ++$summary['errors'];
-                    $this->logger->warning('Infobip: a logged status could not be applied.', ['message_id' => $messageId, 'error' => $e->getMessage()]);
-                }
-            }
-
-            $summary['unknown'] += count($chunk) - count($found);
+            return true;
         }
+
+        $summary['asked'] += count($chunk);
+
+        $found = [];
+
+        foreach ($answer['results'] as $result) {
+            $messageId = (string) ($result['messageId'] ?? '');
+            // The logs do not echo callbackData: the send id is what we selected the message by.
+            $event = isset($chunk[$messageId]) ? SmsReportMapper::toEvent($numberId, $result, InfobipSmsSend::CALLBACK_PREFIX.$chunk[$messageId]) : null;
+
+            if (null === $event) {
+                continue;
+            }
+
+            $found[$messageId] = true;
+
+            try {
+                $this->processor->process($event, SmsStatusChangedEvent::SOURCE_RECOVER);
+                ++$summary['applied'];
+            } catch (\Throwable $e) {
+                ++$summary['errors'];
+                $this->logger->warning('Infobip: a logged status could not be applied.', ['message_id' => $messageId, 'error' => $e->getMessage()]);
+            }
+        }
+
+        $summary['unknown'] += count($chunk) - count($found);
+
+        return true;
     }
 
     /**
      * @return array<int, array<string, int>> number id => message id => send id
      */
-    private function pendingByNumber(\DateTimeImmutable $since): array
+    private function pendingByNumber(\DateTimeImmutable $since, int $afterId): array
     {
         $pending = [];
 
-        foreach ($this->em->getRepository(InfobipSmsSend::class)->findUnsettledRows($since) as $row) {
+        foreach ($this->em->getRepository(InfobipSmsSend::class)->findUnsettledRows($since, $afterId) as $row) {
             $pending[(int) $row['numberId']][(string) $row['messageId']] = (int) $row['id'];
         }
 

@@ -824,9 +824,9 @@ class InfobipApiController extends CommonController
     }
 
     /**
-     * POST /api/infobip/sms-sends/recover  {maxAgeHours?: 1..48 (default 48), dryRun?: true}
+     * POST /api/infobip/sms-sends/recover  {maxAgeHours?: 1..48 (default 48), dryRun?: true, afterId?: int (cursor: the nextAfterId of a truncated answer)}
      * Asks Infobip for the status of the sends whose delivery report did not arrive (same as infobip:sms:recover). dryRun (default true):
-     * only counts the candidates, Infobip is not called. Needs infobip:sendsrecover:recover. Answers counts only; at most REST_MAX_CALLS Infobip calls per request (truncated/remaining tell to call again).
+     * only counts the candidates, Infobip is not called. Needs infobip:sendsrecover:recover. Answers counts only; at most REST_MAX_CALLS Infobip calls per request (truncated/remaining tell to call again with afterId = nextAfterId; skippedSends = sends of numbers whose key cannot read logs, not in remaining).
      */
     public function recoverSendsAction(Request $request, SmsRecoverService $recover): JsonResponse
     {
@@ -851,7 +851,13 @@ class InfobipApiController extends CommonController
 
         $dry = !in_array(is_bool($rawDry) ? ($rawDry ? '1' : '0') : strtolower(trim((string) $rawDry)), ['0', 'false'], true);
 
-        return new JsonResponse($recover->recover($hours, $dry, SmsRecoverService::REST_MAX_CALLS));
+        $rawAfter = $data['afterId'] ?? 0;
+
+        if (!is_int($rawAfter) && !(is_string($rawAfter) && ctype_digit($rawAfter))) {
+            return $this->fail('afterId: must be a whole number, 0 or more', 422);
+        }
+
+        return new JsonResponse($recover->recover($hours, $dry, SmsRecoverService::REST_MAX_CALLS, (int) $rawAfter));
     }
 
     /** GET /api/infobip/sms-sends?campaign=&template=&number=&source=&status=&search=&from=Y-m-d&to=Y-m-d&page=1&limit=30 (max 100). */
