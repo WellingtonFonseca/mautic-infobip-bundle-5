@@ -92,7 +92,16 @@ class SendTestSmsTool extends AbstractInfobipTool
         $dry = $args['dryRun'] ?? true;
 
         if (!$dry) {
-            return $this->fromApiResponse($this->controller->sendTestNumberAction($this->jsonRequest(['phone' => $args['phone'], 'dryRun' => false]), $this->em, $this->sender, $this->translator, $args['id']));
+            $response = $this->controller->sendTestNumberAction($this->jsonRequest(['phone' => $args['phone'], 'dryRun' => false]), $this->em, $this->sender, $this->translator, $args['id']);
+
+            if ($response->getStatusCode() >= 400) {
+                return $this->fromApiResponse($response);
+            }
+
+            $body  = json_decode((string) $response->getContent(), true);
+            $phone = preg_replace('/[\s().-]+/', '', $args['phone']);
+
+            return $this->ok(['dryRun' => false, 'phone' => ltrim((string) $phone, '+'), 'text' => $this->translator->trans('mautic.infobip.number.sendtest.message')] + (is_array($body) ? $body : []));
         }
 
         // Preview: same checks and order as the route, without sending.
