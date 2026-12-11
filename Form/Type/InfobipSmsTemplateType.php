@@ -110,7 +110,8 @@ class InfobipSmsTemplateType extends AbstractType
 
         foreach ($this->numberModel->getRepository()->findBy([], ['name' => 'ASC']) as $number) {
             // Only numbers the user may view: the choice list is also what validates the submitted id.
-            if (!$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
+            if ($number->getId() !== $savedId
+                && !$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
                 continue;
             }
 

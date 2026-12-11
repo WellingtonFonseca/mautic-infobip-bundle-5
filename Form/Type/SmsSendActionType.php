@@ -43,7 +43,7 @@ class SmsSendActionType extends AbstractType
         $builder->add('smsTemplate', ChoiceType::class, [
             'label'       => 'mautic.infobip.campaign.sms.template',
             'label_attr'  => ['class' => 'control-label'],
-            'choices'     => $this->templateChoices(),
+            'choices'     => $this->templateChoices(isset($options['data']['smsTemplate']) ? (int) $options['data']['smsTemplate'] : null),
             'placeholder' => 'mautic.infobip.campaign.sms.template.placeholder',
             'required'    => true,
             'attr'        => ['class' => 'form-control'],
@@ -54,14 +54,22 @@ class SmsSendActionType extends AbstractType
     /**
      * @return array<string, int> published templates the user may view whose number the user may view too; also what validates the submitted id
      */
-    private function templateChoices(): array
+    private function templateChoices(?int $savedId): array
     {
         $choices = [];
 
-        foreach ($this->templateModel->getRepository()->findBy(['isPublished' => true], ['name' => 'ASC']) as $template) {
-            $number = $this->numberModel->getEntity((int) $template->getInfobipNumberId());
+        foreach ($this->templateModel->getRepository()->findBy([], ['name' => 'ASC']) as $template) {
+            $number = $this->numberModel->getRepository()->find((int) $template->getInfobipNumberId());
 
-            if (!$this->security->hasEntityAccess('infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', $template->getCreatedBy())
+            // The template already saved on the action stays, so editing a campaign made by someone else keeps it.
+            if ($template->getId() === $savedId) {
+                $choices[$template->getName().' (#'.$template->getId().')'] = (int) $template->getId();
+
+                continue;
+            }
+
+            if (!$template->isPublished()
+                || !$this->security->hasEntityAccess('infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', $template->getCreatedBy())
                 || null === $number || null === $number->getId()
                 || !$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
                 continue;
