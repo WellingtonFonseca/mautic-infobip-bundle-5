@@ -98,7 +98,7 @@ class InfobipSendBodiesTest extends TestCase
         $router = $this->createMock(RouterInterface::class);
         $router->method('generate')->willReturnCallback(static fn (string $r, array $p): string => '/sms/report/'.$p['numberId'].'/'.$p['token']);
 
-        return new InfobipClient($model, $core, $router);
+        return new InfobipClient($model, $core, $router, static fn (string $h): bool => true);
     }
 
     private function number(string $url): InfobipNumber

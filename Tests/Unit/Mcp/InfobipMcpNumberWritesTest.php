@@ -193,7 +193,8 @@ class InfobipMcpNumberWritesTest extends TestCase
         $real = $tool->call(['id' => 4, 'dryRun' => false]);
         $this->assertFalse($real['isError']);
         $this->assertFalse($real['structuredContent']['number']['published']);
-        $this->assertTrue($real['structuredContent']['number']['hasApiKey']);
+        $this->assertFalse($real['structuredContent']['number']['hasApiKey']);
+        $this->assertFalse($dry['structuredContent']['number']['hasApiKey'] ?? false);
         $this->assertStringNotContainsString('"apiKey"', json_encode($real));
 
         foreach ([[], ['id' => 0], ['id' => 4, 'dryRun' => 'x'], ['id' => 4, 'z' => 1]] as $args) {

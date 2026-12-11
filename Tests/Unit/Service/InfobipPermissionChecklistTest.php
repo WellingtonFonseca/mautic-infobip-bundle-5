@@ -20,7 +20,7 @@ class InfobipPermissionChecklistTest extends TestCase
         $model = $this->createMock(InfobipNumberModel::class);
         $model->method('decryptApiKey')->willReturn($key);
 
-        return new InfobipClient($model);
+        return new InfobipClient($model, null, null, static fn (string $h): bool => true);
     }
 
     /**

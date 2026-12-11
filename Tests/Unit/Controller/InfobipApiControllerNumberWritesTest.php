@@ -178,6 +178,62 @@ class InfobipApiControllerNumberWritesTest extends TestCase
         $this->assertSame([], $b['number']['permissions']);
     }
 
+    public function testPatchBaseUrlDryRunKeepsUnpublishedNumberUnpublished(): void
+    {
+        $model = $this->createMock(InfobipNumberModel::class);
+        $model->expects($this->never())->method('saveEntity');
+
+        $r = $this->controller()->updateNumberAction(
+            $this->req(['baseUrl' => 'https://b.api.infobip.com', 'isPublished' => true, 'dryRun' => true]),
+            $this->em($this->number('enc-key', false)), $model, $this->validator(), $this->createMock(TranslatorInterface::class), 7
+        );
+
+        $b = $this->json($r);
+        $this->assertFalse($b['number']['published']);
+        $this->assertFalse($b['number']['hasApiKey']);
+        $this->assertArrayNotHasKey('isPublished', $b['changes']);
+    }
+
+    public function testPatchBaseUrlAndPublishSavesOnceAndReturnsRealSavedChanges(): void
+    {
+        $n     = $this->number('enc-key', false, ['send' => true]);
+        $model = $this->createMock(InfobipNumberModel::class);
+        // like the real model: a Base URL change clears key, permissions and the published flag
+        $model->expects($this->once())->method('saveEntity')->willReturnCallback(static function (InfobipNumber $x): void {
+            $x->setApiKey('');
+            $x->setPermissions([]);
+            $x->setIsPublished(false);
+        });
+
+        $r = $this->controller()->updateNumberAction(
+            $this->req(['baseUrl' => 'https://b.api.infobip.com', 'isPublished' => true]),
+            $this->em($n), $model, $this->validator(), $this->createMock(TranslatorInterface::class), 7
+        );
+
+        $b = $this->json($r);
+        $this->assertSame(200, $r->getStatusCode());
+        $this->assertFalse($b['dryRun']);
+        $this->assertSame('https://b.api.infobip.com', $b['changes']['baseUrl']['to']);
+        $this->assertSame(['from' => true, 'to' => false], $b['changes']['hasApiKey']);
+        $this->assertSame([], $b['changes']['permissions']['to']);
+        $this->assertArrayNotHasKey('isPublished', $b['changes']);
+        $this->assertFalse($b['number']['published']);
+        $this->assertFalse($b['number']['hasApiKey']);
+    }
+
+    public function testCloneDryRunHasNoApiKeyAndSavesNothing(): void
+    {
+        $model = $this->createMock(InfobipNumberModel::class);
+        $model->expects($this->never())->method('saveEntity');
+
+        $r = $this->controller()->cloneNumberAction($this->req(['dryRun' => true]), $this->em($this->number('enc-key', true)), $model, 7);
+
+        $b = $this->json($r);
+        $this->assertTrue($b['dryRun']);
+        $this->assertFalse($b['number']['hasApiKey']);
+        $this->assertStringNotContainsString('enc-key', (string) $r->getContent());
+    }
+
     public function testDeleteWithTemplatesIs409AndNothingDeleted(): void
     {
         $t = (new InfobipSmsTemplate())->setName('infobip-api-number-writes · template');
@@ -204,7 +260,7 @@ class InfobipApiControllerNumberWritesTest extends TestCase
         $this->assertTrue($this->json($r)['deleted']);
     }
 
-    public function testCloneIsUnpublishedWithClearedPermissionsAndKeepsKeyServerSide(): void
+    public function testCloneIsUnpublishedWithClearedPermissionsAndDropsApiKey(): void
     {
         $model = $this->createMock(InfobipNumberModel::class);
         $model->expects($this->once())->method('saveEntity');
@@ -217,7 +273,7 @@ class InfobipApiControllerNumberWritesTest extends TestCase
         $this->assertSame(201, $r->getStatusCode());
         $this->assertFalse($b['number']['published']);
         $this->assertSame([], $b['number']['permissions']);
-        $this->assertTrue($b['number']['hasApiKey']);
+        $this->assertFalse($b['number']['hasApiKey']);
         $this->assertStringNotContainsString('enc-key', (string) $r->getContent());
     }
 }

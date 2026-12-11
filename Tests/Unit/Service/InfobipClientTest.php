@@ -19,7 +19,7 @@ class InfobipClientTest extends TestCase
         $model = $this->createMock(InfobipNumberModel::class);
         $model->method('decryptApiKey')->willReturn($key);
 
-        return new InfobipClient($model);
+        return new InfobipClient($model, null, null, static fn (string $h): bool => true);
     }
 
     public function testMissingKeyIsIncompleteWithoutCallingOut(): void
@@ -29,6 +29,20 @@ class InfobipClientTest extends TestCase
             ['ok' => false, 'status' => null, 'message' => 'mautic.infobip.number.test.incomplete'],
             $this->client('')->testConnection($n)
         );
+    }
+
+    public function testNonInfobipHostNeverReceivesTheKey(): void
+    {
+        $model = $this->createMock(InfobipNumberModel::class);
+        $model->method('decryptApiKey')->willReturn('secret');
+        $client = new InfobipClient($model);
+
+        foreach (['https://evil.example.com', 'https://api.infobip.com.evil.io', 'https://evilapi.infobip.com'] as $url) {
+            $n = (new InfobipNumber())->setBaseUrl($url);
+            $this->assertSame('mautic.infobip.number.test.incomplete', $client->testConnection($n)['message'], $url);
+            $this->assertSame('mautic.infobip.number.test.incomplete', $client->checkPermissions($n)['error'], $url);
+            $this->assertFalse($client->sendSms($n, '5511999999999', 'x')['accepted'], $url);
+        }
     }
 
     public function testMissingBaseUrlIsIncomplete(): void
