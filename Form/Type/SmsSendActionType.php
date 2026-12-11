@@ -10,6 +10,7 @@ use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
@@ -23,6 +24,7 @@ class SmsSendActionType extends AbstractType
         private readonly InfobipSmsTemplateModel $templateModel,
         private readonly InfobipNumberModel $numberModel,
         private readonly CorePermissions $security,
+        private readonly RequestStack $requestStack,
     ) {
     }
 
@@ -43,12 +45,27 @@ class SmsSendActionType extends AbstractType
         $builder->add('smsTemplate', ChoiceType::class, [
             'label'       => 'mautic.infobip.campaign.sms.template',
             'label_attr'  => ['class' => 'control-label'],
-            'choices'     => $this->templateChoices(isset($options['data']['smsTemplate']) ? (int) $options['data']['smsTemplate'] : null),
+            'choices'     => $this->templateChoices($this->trustedSavedId($options)),
             'placeholder' => 'mautic.infobip.campaign.sms.template.placeholder',
             'required'    => true,
             'attr'        => ['class' => 'form-control'],
             'constraints' => [new NotBlank(['message' => 'mautic.core.value.required'])],
         ]);
+    }
+
+    /**
+     * The saved template id is taken only on 'edit': there the data is the event copy kept in the session. On 'new'
+     * (EventController::newAction) the data is the POSTed campaignevent, so a forged smsTemplate would bypass the filter.
+     *
+     * @param array<string, mixed> $options
+     */
+    private function trustedSavedId(array $options): ?int
+    {
+        if ('edit' !== $this->requestStack->getCurrentRequest()?->attributes->get('objectAction')) {
+            return null;
+        }
+
+        return isset($options['data']['smsTemplate']) ? (int) $options['data']['smsTemplate'] : null;
     }
 
     /**

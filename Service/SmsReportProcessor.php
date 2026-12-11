@@ -55,7 +55,7 @@ class SmsReportProcessor
             // Before the send log existed the callback was ibsms:<campaign log id>: there is no row, only the log.
             $legacy = str_starts_with($data, SmsSendSubscriber::CALLBACK_PREFIX) ? $this->em->getRepository(LeadEventLog::class)->find((int) substr($data, strlen(SmsSendSubscriber::CALLBACK_PREFIX))) : null;
 
-            // A legacy log has no number: a webhook (one number's token) never reaches it: the recover command never sends ibsms: callbacks, so this path is not reached by a webhook.
+            // A legacy log has no number: a webhook never reaches a legacy log; only infobip:sms:recover does.
             if (SmsStatusChangedEvent::SOURCE_CALLBACK === $source) {
                 $legacy = null;
             }

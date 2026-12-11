@@ -64,7 +64,7 @@ class InfobipSmsTemplateType extends AbstractType
         $builder->add('infobipNumberId', ChoiceType::class, [
             'label'                     => 'mautic.infobip.smstemplate.number.label',
             'label_attr'                => ['class' => 'control-label'],
-            'choices'                   => $this->numberChoices($template->getInfobipNumberId()),
+            'choices'                   => $this->numberChoices(null !== $template->getId() ? $template->getInfobipNumberId() : null),
             'choice_translation_domain' => false,
             'placeholder'               => 'mautic.infobip.smstemplate.number.placeholder',
             'required'                  => true,
