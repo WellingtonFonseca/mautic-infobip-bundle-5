@@ -80,7 +80,7 @@ class SmsStatusChangedEventTest extends TestCase
     /** sms-status-changed-event · callback: delivered report dispatches sent -> delivered, source callback. */
     public function testCallbackDispatchesStatusChange(): void
     {
-        $send = (new InfobipSmsSend())->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
+        $send = (new InfobipSmsSend())->setNumberId(1)->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
         $this->processor($send)->process($this->report('m1', 'delivered', 'DELIVERED_TO_HANDSET'));
 
         $this->assertCount(1, $this->events);
@@ -92,7 +92,7 @@ class SmsStatusChangedEventTest extends TestCase
     /** sms-status-changed-event · recover: same write, source recover. */
     public function testRecoverSourceIsPassedThrough(): void
     {
-        $send = (new InfobipSmsSend())->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
+        $send = (new InfobipSmsSend())->setNumberId(1)->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
         $this->processor($send)->process($this->report('m1', 'delivered', 'DELIVERED_TO_HANDSET'), SmsStatusChangedEvent::SOURCE_RECOVER);
 
         $this->assertSame('recover', $this->events[0]->getSource());
@@ -101,7 +101,7 @@ class SmsStatusChangedEventTest extends TestCase
     /** sms-status-changed-event · replay: the same report twice dispatches once. */
     public function testReplayDispatchesOnce(): void
     {
-        $send = (new InfobipSmsSend())->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
+        $send = (new InfobipSmsSend())->setNumberId(1)->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
         $proc = $this->processor($send);
         $proc->process($this->report('m1', 'delivered', 'DELIVERED_TO_HANDSET'));
         $proc->process($this->report('m1', 'delivered', 'DELIVERED_TO_HANDSET'));
@@ -122,7 +122,7 @@ class SmsStatusChangedEventTest extends TestCase
     /** sms-status-changed-event · failure after save: DNC throws, the event still goes out and the exception goes up. */
     public function testEventGoesOutEvenWhenDncThrows(): void
     {
-        $send = (new InfobipSmsSend())->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511')->setLeadId(9);
+        $send = (new InfobipSmsSend())->setNumberId(1)->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511')->setLeadId(9);
         $dnc  = $this->createMock(DncModel::class);
         $dnc->method('addDncForContact')->willThrowException(new \RuntimeException('dnc down'));
 
@@ -143,7 +143,7 @@ class SmsStatusChangedEventTest extends TestCase
         $this->dispatcher->addListener(InfobipEvents::SMS_STATUS_CHANGED, static function (): void {
             throw new \RuntimeException('listener down');
         }, 10);
-        $send = (new InfobipSmsSend())->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
+        $send = (new InfobipSmsSend())->setNumberId(1)->setMessageId('m1')->setStatus(InfobipSmsSend::STATUS_SENT)->setPhone('5511');
         $this->processor($send)->process($this->report('m1', 'delivered', 'DELIVERED_TO_HANDSET'));
 
         $this->assertSame('delivered', $send->getStatus());
