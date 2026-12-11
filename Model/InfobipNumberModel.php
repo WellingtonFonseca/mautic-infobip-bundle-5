@@ -46,11 +46,14 @@ class InfobipNumberModel extends FormModel
      */
     public function saveEntity($entity, $unlock = true): void
     {
-        $plain = (string) $entity->getPlainApiKey();
+        $plain      = (string) $entity->getPlainApiKey();
+        $newKey     = false;
+        $baseChange = null !== $entity->getId() && array_key_exists('baseUrl', $entity->getChanges());
 
         if ('' !== $plain) {
             // The form shows the saved key, so saving without touching it posts the same key: only another key is another account.
-            if (!hash_equals($this->decryptApiKey($entity), $plain)) {
+            $newKey = !hash_equals($this->decryptApiKey($entity), $plain);
+            if ($newKey) {
                 $entity->setPermissions([]);
             }
 
@@ -59,8 +62,14 @@ class InfobipNumberModel extends FormModel
         }
 
         // A new key or Base URL is another account: its permissions are unknown until "Test connection" runs again.
-        if (null !== $entity->getId() && array_key_exists('baseUrl', $entity->getChanges())) {
+        if ($baseChange) {
             $entity->setPermissions([]);
+
+            // The stored key must never follow a new Base URL to another host: the user has to type the key again.
+            if (!$newKey) {
+                $entity->setApiKey(null);
+                $entity->setPlainApiKey(null);
+            }
         }
 
         $entity->ensureReportToken();

@@ -56,6 +56,8 @@ class InfobipNumber extends FormEntity
     public function __clone()
     {
         $this->id          = null;
+        $this->apiKey      = null; // the key belongs to the source's owner: the user of the copy must type their own
+        $this->plainApiKey = null;
         $this->reportToken = null; // each number has its own secret webhook URL: a copy must not share it
 
         parent::__clone();
@@ -91,13 +93,23 @@ class InfobipNumber extends FormEntity
     {
         $parts = null !== $this->baseUrl ? parse_url($this->baseUrl) : false;
 
-        if ('' !== (string) $this->baseUrl && (!is_array($parts) || 'https' !== ($parts['scheme'] ?? '') || '' === ($parts['host'] ?? '') || isset($parts['user']) || isset($parts['pass']))) {
+        if ('' !== (string) $this->baseUrl && (!is_array($parts) || 'https' !== ($parts['scheme'] ?? '') || '' === ($parts['host'] ?? '') || isset($parts['user']) || isset($parts['pass']) || !self::isInfobipHost($parts['host'] ?? ''))) {
             $context->buildViolation('mautic.infobip.number.error.base_url_invalid')->atPath('baseUrl')->addViolation();
         }
 
         if (null === $this->id && '' === (string) $this->plainApiKey && '' === (string) $this->apiKey) {
             $context->buildViolation('mautic.infobip.number.error.api_key_required')->atPath('plainApiKey')->addViolation();
         }
+    }
+
+    /**
+     * The API key is sent to this host: only Infobip's own (api.infobip.com or a subdomain) is accepted.
+     */
+    private static function isInfobipHost(string $host): bool
+    {
+        $host = strtolower($host);
+
+        return 'api.infobip.com' === $host || str_ends_with($host, '.api.infobip.com');
     }
 
     public function getId(): ?int

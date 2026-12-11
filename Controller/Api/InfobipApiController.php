@@ -342,7 +342,7 @@ class InfobipApiController extends CommonController
 
     /**
      * POST /api/infobip/numbers/{id}/clone  {dryRun?}: an unpublished copy of a number the user can view; needs create. Answers 201 {number}.
-     * As the screen's Clone, the copy keeps the (encrypted) API key, Base URL and sender server-side, so it has hasApiKey like the source; the key is never in the answer.
+     * The copy keeps Base URL and sender but NOT the API key (hasApiKey false): the user must set their own.
      * The copy gets its own webhook token and empty tested permissions.
      */
     public function cloneNumberAction(Request $request, EntityManagerInterface $em, InfobipNumberModel $model, int $id): JsonResponse
