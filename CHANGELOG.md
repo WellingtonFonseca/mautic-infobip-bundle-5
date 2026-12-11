@@ -2,6 +2,11 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-11
+- Segurança: ao trocar o Base URL de um número, a chave de API salva é apagada e o número fica despublicado. Digite a chave de novo e publique.
+- Segurança: o Base URL só aceita endereços da Infobip (api.infobip.com ou subdomínio). Números antigos com outro endereço continuam editáveis.
+- Segurança: clonar um número (tela, API e MCP) não copia mais a chave de API. Digite a chave na cópia antes de publicar.
+
 ## 2026-12-09
 <!-- v0.19.0 -->
 <!-- v0.20.0 -->
