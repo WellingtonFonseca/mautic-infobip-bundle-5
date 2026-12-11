@@ -29,7 +29,7 @@ class CloneNumberTool extends AbstractInfobipTool
 
     public function description(): string
     {
-        return 'WRITES. Creates an UNPUBLISHED copy of one Infobip number (name, sender, baseUrl, opt-out keywords). Like the screen\'s Clone, the encrypted API key is copied server-side so the copy has the same "hasApiKey"; the key is NEVER shown in the answer. The copy gets its own webhook token and empty tested permissions; templates are not copied. With dryRun=true (the DEFAULT) it writes NOTHING and answers the "number" that would be created. Only dryRun=false creates it (calling twice creates two copies). Needs the numbers create permission and view of the source number.';
+        return 'WRITES. Creates an UNPUBLISHED copy of one Infobip number (name, sender, baseUrl, opt-out keywords). The API key is NOT copied (it belongs to the source number\'s owner): the copy has "hasApiKey" false and stays unpublished until someone with edit access types its own key. The key is never shown in the answer. The copy gets its own webhook token and empty tested permissions; templates are not copied. With dryRun=true (the DEFAULT) it writes NOTHING and answers the "number" that would be created. Only dryRun=false creates it (calling twice creates two copies). Needs the numbers create permission and view of the source number.';
     }
 
     public function inputSchema(): array
@@ -49,7 +49,7 @@ class CloneNumberTool extends AbstractInfobipTool
     {
         return [
             'type'       => 'object',
-            'properties' => ['dryRun' => ['type' => 'boolean'], 'number' => ['type' => 'object', 'description' => 'The copy, with hasApiKey. Never the key nor the webhook token.']],
+            'properties' => ['dryRun' => ['type' => 'boolean'], 'number' => ['type' => 'object', 'description' => 'The copy; hasApiKey is false (key not copied). Never the key nor the webhook token.']],
             'required'   => ['dryRun', 'number'],
         ];
     }
