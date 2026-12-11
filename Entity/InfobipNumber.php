@@ -93,19 +93,27 @@ class InfobipNumber extends FormEntity
     {
         $parts = null !== $this->baseUrl ? parse_url($this->baseUrl) : false;
 
-        if ('' !== (string) $this->baseUrl && (!is_array($parts) || 'https' !== ($parts['scheme'] ?? '') || '' === ($parts['host'] ?? '') || isset($parts['user']) || isset($parts['pass']) || !self::isInfobipHost($parts['host'] ?? ''))) {
+        // The Infobip-host rule applies only to a new or changed Base URL: a legacy row must still be editable (and unpublishable).
+        $hostRule = null === $this->id || array_key_exists('baseUrl', $this->getChanges());
+
+        if ('' !== (string) $this->baseUrl && (!is_array($parts) || 'https' !== ($parts['scheme'] ?? '') || '' === ($parts['host'] ?? '') || isset($parts['user']) || isset($parts['pass']) || ($hostRule && !self::isInfobipHost($parts['host'] ?? '')))) {
             $context->buildViolation('mautic.infobip.number.error.base_url_invalid')->atPath('baseUrl')->addViolation();
         }
 
         if (null === $this->id && '' === (string) $this->plainApiKey && '' === (string) $this->apiKey) {
             $context->buildViolation('mautic.infobip.number.error.api_key_required')->atPath('plainApiKey')->addViolation();
         }
+
+        // A published number needs its key (a Base URL change clears it: unpublish first or type the key again).
+        if (null !== $this->id && $this->isPublished() && '' === (string) $this->plainApiKey && '' === (string) $this->apiKey) {
+            $context->buildViolation('mautic.infobip.number.error.api_key_required_published')->atPath('plainApiKey')->addViolation();
+        }
     }
 
     /**
      * The API key is sent to this host: only Infobip's own (api.infobip.com or a subdomain) is accepted.
      */
-    private static function isInfobipHost(string $host): bool
+    public static function isInfobipHost(string $host): bool
     {
         $host = strtolower($host);
 

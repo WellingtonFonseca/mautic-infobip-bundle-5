@@ -69,6 +69,8 @@ class InfobipNumberModel extends FormModel
             if (!$newKey) {
                 $entity->setApiKey(null);
                 $entity->setPlainApiKey(null);
+                // No key, no sending: the number goes back to unpublished until the key is typed again.
+                $entity->setIsPublished(false);
             }
         }
 

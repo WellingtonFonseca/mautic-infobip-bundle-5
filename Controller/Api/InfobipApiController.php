@@ -287,7 +287,7 @@ class InfobipApiController extends CommonController
 
     /**
      * PATCH /api/infobip/numbers/{id}  any of {name, sender, baseUrl, optOutKeywords, isPublished, dryRun?}; partial. isPublished alone = publish/unpublish.
-     * Needs edit own/other. A new baseUrl clears the tested permissions (as the screen). Answers {number, changes: {field: {from, to}}, dryRun}.
+     * Needs edit own/other. A new baseUrl (Infobip hosts only) clears the tested permissions AND the API key (hasApiKey false, number unpublished; the key is typed again on the screen). Answers {number, changes: {field: {from, to}}, dryRun}.
      */
     public function updateNumberAction(Request $request, EntityManagerInterface $em, InfobipNumberModel $model, ValidatorInterface $validator, TranslatorInterface $translator, int $id): JsonResponse
     {
@@ -332,6 +332,17 @@ class InfobipApiController extends CommonController
                 // saveEntity clears the tested permissions when the Base URL changes: show it in the preview
                 $changes['permissions'] = ['from' => $number->getPermissions(), 'to' => []];
                 $row['permissions']     = [];
+
+                // saveEntity also drops the stored key (it must not follow a new Base URL) and unpublishes the number
+                if ('' !== (string) $number->getApiKey()) {
+                    $changes['hasApiKey'] = ['from' => true, 'to' => false];
+                    $row['hasApiKey']     = false;
+
+                    if ($number->isPublished()) {
+                        $changes['isPublished'] = ['from' => true, 'to' => false];
+                        $row['isPublished']     = false;
+                    }
+                }
             }
 
             $em->refresh($number);

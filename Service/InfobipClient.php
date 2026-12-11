@@ -46,7 +46,7 @@ class InfobipClient
     {
         $key = $this->model->decryptApiKey($number);
 
-        if ('' === $key || '' === (string) $number->getBaseUrl()) {
+        if ('' === $key || '' === (string) $number->getBaseUrl() || !$this->hostAllowed($number)) {
             return ['ok' => false, 'status' => null, 'message' => 'mautic.infobip.number.test.incomplete'];
         }
 
@@ -95,7 +95,7 @@ class InfobipClient
     {
         $key = $this->model->decryptApiKey($number);
 
-        if ('' === $key || '' === (string) $number->getBaseUrl()) {
+        if ('' === $key || '' === (string) $number->getBaseUrl() || !$this->hostAllowed($number)) {
             return ['error' => 'mautic.infobip.number.test.incomplete', 'passed' => [], 'failed' => [], 'flags' => []];
         }
 
@@ -174,7 +174,7 @@ class InfobipClient
     {
         $key = $this->model->decryptApiKey($number);
 
-        if ('' === $key || '' === (string) $number->getBaseUrl()) {
+        if ('' === $key || '' === (string) $number->getBaseUrl() || !$this->hostAllowed($number)) {
             return ['accepted' => false, 'status' => null, 'messageId' => null, 'error' => 'incomplete number', 'response' => '', 'code' => null];
         }
 
@@ -247,7 +247,7 @@ class InfobipClient
     {
         $key = $this->model->decryptApiKey($number);
 
-        if ('' === $key || '' === (string) $number->getBaseUrl() || [] === $messageIds) {
+        if ('' === $key || '' === (string) $number->getBaseUrl() || !$this->hostAllowed($number) || [] === $messageIds) {
             return ['ok' => false, 'status' => null, 'results' => []];
         }
 
@@ -322,6 +322,16 @@ class InfobipClient
     /**
      * The saved Base URL may carry a path (e.g. the full SMS endpoint pasted from Infobip's docs): only scheme, host and port count.
      */
+    /**
+     * The key is never sent to a host that is not Infobip's (a legacy row or a direct DB edit could hold another one).
+     */
+    private function hostAllowed(InfobipNumber $number): bool
+    {
+        $host = parse_url((string) $number->getBaseUrl(), PHP_URL_HOST);
+
+        return is_string($host) && InfobipNumber::isInfobipHost($host);
+    }
+
     private function origin(InfobipNumber $number): string
     {
         $parts = parse_url((string) $number->getBaseUrl());
