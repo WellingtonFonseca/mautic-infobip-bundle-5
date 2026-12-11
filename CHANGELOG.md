@@ -7,6 +7,9 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - Segurança: ao trocar o Base URL de um número, a chave de API salva é apagada e o número fica despublicado. Digite a chave de novo e publique.
 - Segurança: o Base URL só aceita endereços da Infobip (api.infobip.com ou subdomínio). Números antigos com outro endereço continuam editáveis.
 - Segurança: clonar um número (tela, API e MCP) não copia mais a chave de API. Digite a chave na cópia antes de publicar.
+- Segurança: o webhook de um número só atualiza envios daquele número; o token de um número não mexe mais nos envios de outro.
+- Segurança: o seletor de número do template e o seletor de template da ação de campanha listam só o que o usuário pode ver.
+- Segurança: a URL de entrada/relatório (com o token) no detalhe do número aparece só para quem pode editar o número.
 
 ## 2026-12-09
 <!-- v0.19.0 -->
