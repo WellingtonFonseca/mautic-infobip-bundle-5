@@ -323,10 +323,6 @@ class InfobipApiController extends CommonController
             }
         }
 
-        if (!$dry && [] !== $changes) {
-            $model->saveEntity($number);
-        }
-
         if ($dry) {
             if (isset($changes['baseUrl'])) {
                 // saveEntity clears the tested permissions, the stored key and the published flag when the Base URL changes: show it in the preview
@@ -339,15 +335,21 @@ class InfobipApiController extends CommonController
 
                     if ($before['isPublished']) {
                         $changes['isPublished'] = ['from' => true, 'to' => false];
+                    } else {
+                        unset($changes['isPublished']); // cleared by the save: stays unpublished
                     }
                 }
             }
 
             $row = $this->numberWriteRow($number);
 
+            if (isset($changes['baseUrl']) && !isset($changes['isPublished'])) {
+                $row['published'] = $before['isPublished']; // the requested flag is dropped when the Base URL change clears the key
+            }
+
             foreach ($changes as $field => $change) {
                 if (in_array($field, ['permissions', 'hasApiKey', 'isPublished'], true)) {
-                    $row[$field] = $change['to'];
+                    $row['isPublished' === $field ? 'published' : $field] = $change['to'];
                 }
             }
 
@@ -360,7 +362,8 @@ class InfobipApiController extends CommonController
             $model->saveEntity($number);
 
             // saveEntity may have cleared permissions, key and published flag: answer what was really saved
-            $after = $this->numberValues($number);
+            $after   = $this->numberValues($number);
+            $changes = []; // rebuilt from what was really saved: the pre-save diff may claim a flag the save cleared
 
             foreach ($after as $field => $value) {
                 if ($value !== $before[$field]) {
