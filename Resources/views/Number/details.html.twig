@@ -36,7 +36,8 @@
                         <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.optout_keywords'|trans }}</span></td>
                         <td>{{ entity.optOutKeywords }}</td>
                     </tr>
-                    {% if entity.reportToken %}
+                    {# The URL carries the secret token: only who may edit the number sees it. #}
+                    {% if canEdit and entity.reportToken %}
                     <tr>
                         <td width="20%"><span class="fw-b textTitle">{{ 'mautic.infobip.number.inbound_url'|trans }}</span></td>
                         <td><code id="infobip-inbound-url" style="user-select:all;word-break:break-all">{{ url('mautic_infobip.sms_inbound', {'numberId': entity.id, 'token': entity.reportToken}) }}</code><br><span class="text-muted">{{ 'mautic.infobip.number.inbound_url.help'|trans }}</span></td>

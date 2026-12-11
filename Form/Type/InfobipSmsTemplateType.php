@@ -8,6 +8,7 @@ use Mautic\CoreBundle\Form\EventListener\CleanFormSubscriber;
 use Mautic\CoreBundle\Form\EventListener\FormExitSubscriber;
 use Mautic\CoreBundle\Form\Type\FormButtonsType;
 use Mautic\CoreBundle\Form\Type\YesNoButtonGroupType;
+use Mautic\CoreBundle\Security\Permissions\CorePermissions;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use Symfony\Component\Form\AbstractType;
@@ -31,6 +32,7 @@ class InfobipSmsTemplateType extends AbstractType
     public function __construct(
         private readonly InfobipNumberModel $numberModel,
         private readonly TranslatorInterface $translator,
+        private readonly CorePermissions $security,
     ) {
     }
 
@@ -107,6 +109,11 @@ class InfobipSmsTemplateType extends AbstractType
         $choices = [];
 
         foreach ($this->numberModel->getRepository()->findBy([], ['name' => 'ASC']) as $number) {
+            // Only numbers the user may view: the choice list is also what validates the submitted id.
+            if (!$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
+                continue;
+            }
+
             if ($number->isPublished()) {
                 $choices[(string) $number->getName().('' !== trim((string) $number->getSender()) ? ' ('.$number->getSender().')' : '')] = (int) $number->getId();
             } elseif ($number->getId() === $savedId) {

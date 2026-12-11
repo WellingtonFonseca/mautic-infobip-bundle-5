@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticInfobipBundle\Form\Type;
 
+use Mautic\CoreBundle\Security\Permissions\CorePermissions;
+use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -19,6 +21,8 @@ class SmsSendActionType extends AbstractType
 {
     public function __construct(
         private readonly InfobipSmsTemplateModel $templateModel,
+        private readonly InfobipNumberModel $numberModel,
+        private readonly CorePermissions $security,
     ) {
     }
 
@@ -39,12 +43,34 @@ class SmsSendActionType extends AbstractType
         $builder->add('smsTemplate', ChoiceType::class, [
             'label'       => 'mautic.infobip.campaign.sms.template',
             'label_attr'  => ['class' => 'control-label'],
-            'choices'     => $this->templateModel->getRepository()->getPublishedChoices(),
+            'choices'     => $this->templateChoices(),
             'placeholder' => 'mautic.infobip.campaign.sms.template.placeholder',
             'required'    => true,
             'attr'        => ['class' => 'form-control'],
             'constraints' => [new NotBlank(['message' => 'mautic.core.value.required'])],
         ]);
+    }
+
+    /**
+     * @return array<string, int> published templates the user may view whose number the user may view too; also what validates the submitted id
+     */
+    private function templateChoices(): array
+    {
+        $choices = [];
+
+        foreach ($this->templateModel->getRepository()->findBy(['isPublished' => true], ['name' => 'ASC']) as $template) {
+            $number = $this->numberModel->getEntity((int) $template->getInfobipNumberId());
+
+            if (!$this->security->hasEntityAccess('infobip:smstemplates:viewown', 'infobip:smstemplates:viewother', $template->getCreatedBy())
+                || null === $number || null === $number->getId()
+                || !$this->security->hasEntityAccess('infobip:numbers:viewown', 'infobip:numbers:viewother', $number->getCreatedBy())) {
+                continue;
+            }
+
+            $choices[$template->getName().' (#'.$template->getId().')'] = (int) $template->getId();
+        }
+
+        return $choices;
     }
 
     public function getBlockPrefix(): string

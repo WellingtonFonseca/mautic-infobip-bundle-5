@@ -17,9 +17,13 @@ class InfobipSmsSendRepository extends ServiceEntityRepository
         parent::__construct($registry, InfobipSmsSend::class);
     }
 
-    public function findOneByMessageId(string $messageId): ?InfobipSmsSend
+    public function findOneByMessageId(string $messageId, ?int $numberId = null): ?InfobipSmsSend
     {
-        return '' === $messageId ? null : $this->findOneBy(['messageId' => $messageId]);
+        if ('' === $messageId) {
+            return null;
+        }
+
+        return $this->findOneBy(null === $numberId ? ['messageId' => $messageId] : ['messageId' => $messageId, 'numberId' => $numberId]);
     }
 
     /**

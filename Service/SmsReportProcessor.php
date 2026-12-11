@@ -48,12 +48,17 @@ class SmsReportProcessor
     public function process(SmsReportEvent $event, string $source = SmsStatusChangedEvent::SOURCE_CALLBACK): void
     {
         $data   = (string) $event->getCallbackData();
-        $send   = $this->find($data, $event->getMessageId());
+        $send   = $this->find($data, $event->getMessageId(), $event->getNumberId());
         $legacy = null;
 
         if (!$send instanceof InfobipSmsSend) {
             // Before the send log existed the callback was ibsms:<campaign log id>: there is no row, only the log.
             $legacy = str_starts_with($data, SmsSendSubscriber::CALLBACK_PREFIX) ? $this->em->getRepository(LeadEventLog::class)->find((int) substr($data, strlen(SmsSendSubscriber::CALLBACK_PREFIX))) : null;
+
+            // A legacy log has no number: a webhook (one number's token) never reaches it, only the recover command does.
+            if (SmsStatusChangedEvent::SOURCE_CALLBACK === $source) {
+                $legacy = null;
+            }
 
             if (!$legacy instanceof LeadEventLog) {
                 return;
@@ -97,19 +102,19 @@ class SmsReportProcessor
         }
     }
 
-    private function find(string $callbackData, string $messageId): ?InfobipSmsSend
+    private function find(string $callbackData, string $messageId, int $numberId): ?InfobipSmsSend
     {
         $repository = $this->em->getRepository(InfobipSmsSend::class);
 
         if (str_starts_with($callbackData, InfobipSmsSend::CALLBACK_PREFIX) && ctype_digit($id = substr($callbackData, strlen(InfobipSmsSend::CALLBACK_PREFIX)))) {
             $send = $repository->find((int) $id);
 
-            if ($send instanceof InfobipSmsSend) {
+            if ($send instanceof InfobipSmsSend && $send->getNumberId() === $numberId) {
                 return $send;
             }
         }
 
-        return $repository->findOneByMessageId($messageId);
+        return $repository->findOneByMessageId($messageId, $numberId);
     }
 
     /**
