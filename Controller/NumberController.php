@@ -8,6 +8,7 @@ use Mautic\CoreBundle\Controller\AbstractStandardFormController;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
+use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -207,6 +208,24 @@ class NumberController extends AbstractStandardFormController
             : $this->translator->trans('mautic.infobip.number.sendtest.failed', ['%error%' => (string) ($answer['code'] ?? $answer['error'])]);
 
         return new JsonResponse(['ok' => $answer['accepted'], 'message' => $message]);
+    }
+
+    private bool $hadKey = false;
+
+    protected function beforeEntitySave($entity, Form $form, $action, $objectId = null, $isClone = false): bool
+    {
+        $this->hadKey = $entity instanceof InfobipNumber && 'edit' === $action && '' !== (string) $entity->getApiKey();
+
+        return parent::beforeEntitySave($entity, $form, $action, $objectId, $isClone);
+    }
+
+    protected function afterEntitySave($entity, Form $form, $action, $pass = null): void
+    {
+        parent::afterEntitySave($entity, $form, $action, $pass);
+
+        if ($this->hadKey && $entity instanceof InfobipNumber && '' === (string) $entity->getApiKey()) {
+            $this->addFlashMessage('mautic.infobip.number.notice.key_cleared', [], 'notice', 'messages');
+        }
     }
 
     protected function getViewArguments(array $args, $action): array

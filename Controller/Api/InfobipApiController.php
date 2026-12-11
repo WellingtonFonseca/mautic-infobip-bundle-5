@@ -303,7 +303,9 @@ class InfobipApiController extends CommonController
 
         $data   = $this->body($request);
         $dry    = $this->flag($data['dryRun'] ?? false);
-        $before = $this->numberValues($number);
+        $before            = $this->numberValues($number);
+        $beforePermissions = $number->getPermissions();
+        $beforeKey         = '' !== (string) $number->getApiKey();
 
         $error = $this->applyNumberData($number, $data, false) ?? $this->numberViolations($validator, $translator, $number);
 
@@ -325,28 +327,59 @@ class InfobipApiController extends CommonController
             $model->saveEntity($number);
         }
 
-        $row = $this->numberWriteRow($number);
-
         if ($dry) {
-            if (isset($changes['baseUrl']) && [] !== $number->getPermissions()) {
-                // saveEntity clears the tested permissions when the Base URL changes: show it in the preview
-                $changes['permissions'] = ['from' => $number->getPermissions(), 'to' => []];
-                $row['permissions']     = [];
+            if (isset($changes['baseUrl'])) {
+                // saveEntity clears the tested permissions, the stored key and the published flag when the Base URL changes: show it in the preview
+                if ([] !== $number->getPermissions()) {
+                    $changes['permissions'] = ['from' => $number->getPermissions(), 'to' => []];
+                }
 
-                // saveEntity also drops the stored key (it must not follow a new Base URL) and unpublishes the number
                 if ('' !== (string) $number->getApiKey()) {
                     $changes['hasApiKey'] = ['from' => true, 'to' => false];
-                    $row['hasApiKey']     = false;
 
-                    if ($number->isPublished()) {
+                    if ($before['isPublished']) {
                         $changes['isPublished'] = ['from' => true, 'to' => false];
-                        $row['isPublished']     = false;
                     }
                 }
             }
 
+            $row = $this->numberWriteRow($number);
+
+            foreach ($changes as $field => $change) {
+                if (in_array($field, ['permissions', 'hasApiKey', 'isPublished'], true)) {
+                    $row[$field] = $change['to'];
+                }
+            }
+
             $em->refresh($number);
+
+            return new JsonResponse(['dryRun' => true, 'changes' => $changes, 'number' => $row]);
         }
+
+        if ([] !== $changes) {
+            $model->saveEntity($number);
+
+            // saveEntity may have cleared permissions, key and published flag: answer what was really saved
+            $after = $this->numberValues($number);
+
+            foreach ($after as $field => $value) {
+                if ($value !== $before[$field]) {
+                    $changes[$field] = ['from' => $before[$field], 'to' => $value];
+                }
+            }
+
+            $afterKey = '' !== (string) $number->getApiKey();
+
+            if ($beforeKey !== $afterKey) {
+                $changes['hasApiKey'] = ['from' => $beforeKey, 'to' => $afterKey];
+            }
+
+            if ($beforePermissions !== $number->getPermissions()) {
+                $changes['permissions'] = ['from' => $beforePermissions, 'to' => $number->getPermissions()];
+            }
+        }
+
+        $row = $this->numberWriteRow($number);
 
         return new JsonResponse(['dryRun' => $dry, 'changes' => $changes, 'number' => $row]);
     }

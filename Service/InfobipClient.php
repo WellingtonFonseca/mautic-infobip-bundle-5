@@ -34,6 +34,8 @@ class InfobipClient
         private readonly InfobipNumberModel $model,
         private readonly ?CoreParametersHelper $coreParametersHelper = null,
         private readonly ?RouterInterface $router = null,
+        /** @var (callable(string): bool)|null seam for tests (a local server); default InfobipNumber::isInfobipHost */
+        private readonly mixed $allowedHost = null,
     ) {
     }
 
@@ -320,18 +322,22 @@ class InfobipClient
     }
 
     /**
-     * The saved Base URL may carry a path (e.g. the full SMS endpoint pasted from Infobip's docs): only scheme, host and port count.
-     */
-    /**
      * The key is never sent to a host that is not Infobip's (a legacy row or a direct DB edit could hold another one).
      */
     private function hostAllowed(InfobipNumber $number): bool
     {
         $host = parse_url((string) $number->getBaseUrl(), PHP_URL_HOST);
 
-        return is_string($host) && InfobipNumber::isInfobipHost($host);
+        if (!is_string($host)) {
+            return false;
+        }
+
+        return is_callable($this->allowedHost) ? (bool) ($this->allowedHost)($host) : InfobipNumber::isInfobipHost($host);
     }
 
+    /**
+     * The saved Base URL may carry a path (e.g. the full SMS endpoint pasted from Infobip's docs): only scheme, host and port count.
+     */
     private function origin(InfobipNumber $number): string
     {
         $parts = parse_url((string) $number->getBaseUrl());
