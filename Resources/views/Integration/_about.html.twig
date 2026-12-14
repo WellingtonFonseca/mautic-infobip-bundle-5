@@ -1,0 +1,13 @@
+{#
+  The "Sobre" block: the plugin icon, its name and one sentence about the plugin, centered. Assets/js/plugin-about-tab.js moves it into the FIRST tab.
+  Needs: docsUrl (the GitHub Pages guide), icon (the path of the plugin icon), version (from Config/config.php).
+#}
+
+<div class="mauticinfobip-about-block" data-tab-label="{{ 'mautic.infobip.settings.about'|trans }}" data-onload-callback="mauticinfobipAboutTab">
+    <div class="mauticinfobip-about text-center">
+        <img class="img img-responsive mauticinfobip-about__icon" src="{{ getAssetUrl(icon) }}" alt="" />
+        <h4 class="mauticinfobip-about__title">Infobip{% if version %} • {{ version }}{% endif %}</h4>
+        <p class="mauticinfobip-about__text text-muted">{{ 'mautic.infobip.settings.about.text'|trans }}</p>
+        <p><a href="{{ docsUrl }}" target="_blank" rel="noopener">{{ 'mautic.infobip.settings.about.docs'|trans }}</a></p>
+    </div>
+</div>

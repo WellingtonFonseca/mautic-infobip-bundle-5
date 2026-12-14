@@ -132,3 +132,10 @@ a[data-infobip-status-action]:hover * {
 .infobip-sms-alert {
     margin-top: 8px;
 }
+
+/* "Sobre" tab of the settings modal (widened to fit, only the modal that holds the About block) */
+.modal-dialog:has(.mauticinfobip-about-block) { width: 780px; max-width: 95vw; }
+.mauticinfobip-about { padding: 24px 16px; }
+.mauticinfobip-about__icon { height: 160px; margin: 0 auto 16px; }
+.mauticinfobip-about__title { margin: 0 0 8px; }
+.mauticinfobip-about__text { max-width: 520px; margin: 0 auto; }

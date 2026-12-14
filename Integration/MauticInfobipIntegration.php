@@ -17,6 +17,8 @@ class MauticInfobipIntegration extends AbstractIntegration
 {
     public const NAME = 'MauticInfobip';
 
+    public const DOCS_URL = 'https://wellingtonfonseca.github.io/mautic-infobip-bundle-5/';
+
     public const ICON = 'plugins/MauticInfobipBundle/Assets/img/mauticinfobip.png';
 
     public function getName(): string
@@ -47,7 +49,7 @@ class MauticInfobipIntegration extends AbstractIntegration
     }
 
     /**
-     * The change log under the fields of the first tab (core draws the 'custom' note there).
+     * The About block and the change log under the fields of the first tab (core draws the 'custom' note there).
      * Core asks for the other sections too, and wants its own [text, type] pair for them.
      *
      * @return array<int|string, mixed>
@@ -61,7 +63,17 @@ class MauticInfobipIntegration extends AbstractIntegration
         return [
             'custom'     => true,
             'template'   => '@MauticInfobip/Integration/_notes.html.twig',
-            'parameters' => ['days' => Changelog::days()],
+            'parameters' => ['days' => Changelog::days(), 'icon' => self::ICON, 'version' => self::version(), 'docsUrl' => self::DOCS_URL],
         ];
+    }
+
+    /**
+     * The installed version, read from Config/config.php so it is never repeated here.
+     */
+    private static function version(): string
+    {
+        $config = require __DIR__.'/../Config/config.php';
+
+        return (string) ($config['version'] ?? '');
     }
 }
