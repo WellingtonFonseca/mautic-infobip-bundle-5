@@ -30,7 +30,7 @@ class ListSmsSendsTool extends AbstractInfobipTool
 
     public function description(): string
     {
-        return 'Read-only. List the Infobip SMS sends (all contacts), newest first, paged (page, limit default 30, max 100). Optional filters, all combined: campaign, template, number (ids), source (string), status (pending|sent|delivered|failed|not_sent), search (text), from and to (dates Y-m-d in the system time zone, inclusive). Use infobip_sms_send_filter_options for the valid values. Writes nothing. Needs permission to view all Infobip sends.';
+        return 'Read-only. List the Infobip SMS sends (all contacts), newest first, paged (page, limit default 30, max 100). Optional filters, all combined: campaign, template, number (ids), source (string), origin (campaign|segment|direct), status (pending|sent|delivered|failed|not_sent), search (text), from and to (dates Y-m-d in the system time zone, inclusive). Use infobip_sms_send_filter_options for the valid values. Writes nothing. Needs permission to view all Infobip sends.';
     }
 
     public function inputSchema(): array
@@ -42,6 +42,7 @@ class ListSmsSendsTool extends AbstractInfobipTool
                 'template' => ['type' => 'integer', 'minimum' => 1],
                 'number'   => ['type' => 'integer', 'minimum' => 1],
                 'source'   => ['type' => 'string'],
+                'origin'   => ['type' => 'string', 'enum' => ['campaign', 'segment', 'direct']],
                 'status'   => ['type' => 'string', 'enum' => SendListReader::STATUSES],
                 'search'   => ['type' => 'string'],
                 'from'     => ['type' => 'string', 'description' => 'Y-m-d'],
@@ -69,7 +70,7 @@ class ListSmsSendsTool extends AbstractInfobipTool
 
     public function call(array $args): array
     {
-        if ($message = $this->unknownArguments($args, ['campaign', 'template', 'number', 'source', 'status', 'search', 'from', 'to', 'page', 'limit'])) {
+        if ($message = $this->unknownArguments($args, ['campaign', 'template', 'number', 'source', 'origin', 'status', 'search', 'from', 'to', 'page', 'limit'])) {
             return $this->error($message);
         }
 
@@ -85,7 +86,7 @@ class ListSmsSendsTool extends AbstractInfobipTool
         if (isset($args['limit']) && $args['limit'] > 100) {
             return $this->error('"limit" must be at most 100.');
         }
-        foreach (['source', 'status', 'search', 'from', 'to'] as $key) {
+        foreach (['source', 'origin', 'status', 'search', 'from', 'to'] as $key) {
             if (isset($args[$key])) {
                 if (!is_string($args[$key])) {
                     return $this->error('"'.$key.'" must be a string.');

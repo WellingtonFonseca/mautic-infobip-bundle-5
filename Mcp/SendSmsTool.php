@@ -37,7 +37,7 @@ class SendSmsTool extends AbstractInfobipTool
 
     public function description(): string
     {
-        return 'WRITES. Sends one SMS through an Infobip number to one contact and records the send. With dryRun=true (the DEFAULT) it sends and records NOTHING: it only answers the phone and final text that would go out. Only dryRun=false really sends (to an external service; cannot be undone; each call sends a new SMS). Give "text" or "templateId" (a published template of that number; variables are filled from the contact). The phone is the contact mobile/phone unless "phone" overrides it. Refused for contacts under do-not-contact for SMS. Needs edit access to the number and view access to the contact and template. Check "sent" in the result: if the provider rejects the SMS, sent=false and "error" holds the reason (the attempt is still recorded, see sendId).';
+        return 'WRITES. Sends one SMS through an Infobip number to one contact and records the send. With dryRun=true (the DEFAULT) it sends and records NOTHING: it only answers the phone and final text that would go out. Only dryRun=false really sends (to an external service; cannot be undone; each call sends a new SMS). Give "origin" (required: "campaign" or "segment", what the send is, stored on the record and filterable in infobip_list_sms_sends). Give "text" or "templateId" (a published template of that number; variables are filled from the contact). The phone is the contact mobile/phone unless "phone" overrides it. Refused for contacts under do-not-contact for SMS. Needs edit access to the number and view access to the contact and template. Check "sent" in the result: if the provider rejects the SMS, sent=false and "error" holds the reason (the attempt is still recorded, see sendId).';
     }
 
     public function inputSchema(): array
@@ -50,9 +50,10 @@ class SendSmsTool extends AbstractInfobipTool
                 'templateId' => ['type' => 'integer', 'minimum' => 1, 'description' => 'SMS template id of that number (see infobip_list_sms_templates). Use this or "text".'],
                 'text'       => ['type' => 'string', 'description' => 'Literal message text. Use this or "templateId".'],
                 'phone'      => ['type' => 'string', 'description' => 'Override of the destination phone (8-15 digits). Optional.'],
+                'origin'     => ['type' => 'string', 'enum' => ['campaign', 'segment'], 'description' => 'What the send is: "campaign" (campaign step) or "segment" (send to a segment).'],
                 'dryRun'     => ['type' => 'boolean', 'default' => true, 'description' => 'true (default): preview only, nothing is sent. false: really sends.'],
             ],
-            'required'             => ['number', 'contactId'],
+            'required'             => ['number', 'contactId', 'origin'],
             'additionalProperties' => false,
         ];
     }
@@ -64,6 +65,7 @@ class SendSmsTool extends AbstractInfobipTool
             'properties' => [
                 'dryRun'    => ['type' => 'boolean'],
                 'sent'      => ['type' => 'boolean'],
+                'origin'    => ['type' => 'string'],
                 'number'    => ['type' => 'integer'],
                 'contactId' => ['type' => 'integer'],
                 'templateId' => ['type' => ['integer', 'null']],
@@ -79,11 +81,11 @@ class SendSmsTool extends AbstractInfobipTool
 
     public function call(array $args): array
     {
-        if ($message = $this->unknownArguments($args, ['number', 'contactId', 'templateId', 'text', 'phone', 'dryRun'])) {
+        if ($message = $this->unknownArguments($args, ['number', 'contactId', 'origin', 'templateId', 'text', 'phone', 'dryRun'])) {
             return $this->error($message);
         }
 
-        foreach (['number', 'contactId'] as $key) {
+        foreach (['number', 'contactId', 'origin'] as $key) {
             if (!isset($args[$key])) {
                 return $this->error('"'.$key.'" is required.');
             }
@@ -93,6 +95,10 @@ class SendSmsTool extends AbstractInfobipTool
             if ($message = $this->positiveInt($args, $key)) {
                 return $this->error($message);
             }
+        }
+
+        if (!in_array($args['origin'], ['campaign', 'segment'], true)) {
+            return $this->error('"origin" must be "campaign" or "segment".');
         }
 
         foreach (['text', 'phone'] as $key) {
