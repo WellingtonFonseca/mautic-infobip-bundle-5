@@ -16,7 +16,8 @@ use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
  * cron (Command/RecoverCommand) update the row, mark Do Not Contact on a permanent error and raise the account alert.
  *
  * Context keys (all optional): source (caller name, default 'infobip'), campaignLogId (campaign_lead_event_log.id: the status is
- * written back there), templateId.
+ * written back there), templateId, origin (InfobipSmsSend::ORIGIN_*; default: campaign when campaignLogId is set,
+ * else direct).
  */
 class InfobipSmsSender
 {
@@ -103,6 +104,10 @@ class InfobipSmsSender
             ->setNumberId($number?->getId())
             ->setTemplateId($context['templateId'] ?? null)
             ->setCampaignLogId($context['campaignLogId'] ?? null)
+            ->setOrigin($context['origin'] ?? match (true) {
+                null !== ($context['campaignLogId'] ?? null) => InfobipSmsSend::ORIGIN_CAMPAIGN,
+                default                                      => InfobipSmsSend::ORIGIN_DIRECT,
+            })
             ->setPhone($phone)
             ->setText($text);
     }

@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * action, the n8n dispatch, any caller of InfobipSmsSender), newest first. The campaign, when there is one, comes from the campaign
  * log the row points to. Every filter runs in SQL.
  *
- * @phpstan-type SendRow array{id: int, date: string, source: string, campaignId: ?int, campaignName: string, contactId: ?int, contactName: string, phone: string, templateId: ?int, templateName: string, numberId: ?int, numberName: string, status: string, error: string, text: string, messageId: string, requestBody: string, responseBody: string, report: array<string, mixed>, history: list<array{status: string, date: string, note: string}>}
+ * @phpstan-type SendRow array{id: int, date: string, source: string, origin: string, originLabel: string, campaignId: ?int, campaignName: string, contactId: ?int, contactName: string, phone: string, templateId: ?int, templateName: string, numberId: ?int, numberName: string, status: string, error: string, text: string, messageId: string, requestBody: string, responseBody: string, report: array<string, mixed>, history: list<array{status: string, date: string, note: string}>}
  */
 class SendListReader
 {
@@ -41,7 +41,7 @@ class SendListReader
     }
 
     /**
-     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, origin?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      *
      * @return array{items: list<SendRow>, total: int}
      */
@@ -60,7 +60,7 @@ class SendListReader
     /**
      * Every send that matches, newest first, read in blocks so a long period does not fill the memory.
      *
-     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, origin?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      *
      * @return \Generator<int, SendRow>
      */
@@ -121,7 +121,7 @@ class SendListReader
     /**
      * What the filter bar offers.
      *
-     * @return array{campaigns: array<int, string>, templates: array<int, string>, numbers: array<int, string>, sources: array<string, string>}
+     * @return array{campaigns: array<int, string>, templates: array<int, string>, numbers: array<int, string>, sources: array<string, string>, origins: array<string, string>}
      */
     public function filterOptions(): array
     {
@@ -154,11 +154,12 @@ class SendListReader
             'templates' => $this->names(InfobipSmsTemplate::TABLE_NAME),
             'numbers'   => $this->names(InfobipNumber::TABLE_NAME),
             'sources'   => $sources,
+            'origins'   => array_combine(InfobipSmsSend::ORIGINS, array_map(fn (string $o): string => $this->translator->trans('mautic.infobip.send.origin.'.$o), InfobipSmsSend::ORIGINS)),
         ];
     }
 
     /**
-     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
+     * @param array{campaign?: int, template?: int, number?: int, contact?: int, source?: string, origin?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string} $filters
      */
     private function filtered(array $filters): QueryBuilder
     {
@@ -174,7 +175,7 @@ class SendListReader
             }
         }
 
-        foreach (['source' => 's.source', 'status' => 's.status'] as $key => $column) {
+        foreach (['source' => 's.source', 'origin' => 's.origin', 'status' => 's.status'] as $key => $column) {
             if (isset($filters[$key])) {
                 $qb->andWhere($column.' = :'.$key)->setParameter($key, $filters[$key]);
             }
@@ -238,6 +239,8 @@ class SendListReader
                 'id'           => (int) $row['id'],
                 'date'         => $this->date($row['date_added']),
                 'source'       => $this->sourceLabel((string) $row['source']),
+                'origin'       => (string) $row['origin'],
+                'originLabel'  => $this->translator->trans('mautic.infobip.send.origin.'.$row['origin']),
                 'campaignId'   => isset($row['campaign_id']) ? (int) $row['campaign_id'] : null,
                 'campaignName' => isset($row['campaign_id']) ? $this->campaignName((int) $row['campaign_id'], (string) $row['campaign_name']) : '-',
                 'contactId'    => isset($row['lead_id']) ? (int) $row['lead_id'] : null,

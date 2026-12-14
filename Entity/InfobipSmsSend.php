@@ -19,6 +19,17 @@ class InfobipSmsSend
 
     public const SOURCE_INFOBIP = 'infobip';
 
+    /**
+     * Where the send came from, kept apart from 'source' (the caller's name) so the sends can be split into campaign vs transactional
+     * later (a flag on the Mirror, other CRMs): a campaign step, a segment send, or a direct call (the number test).
+     */
+    public const ORIGIN_CAMPAIGN  = 'campaign';
+    public const ORIGIN_SEGMENT   = 'segment';
+    public const ORIGIN_DIRECT    = 'direct';
+
+    /** What a caller of the plugin may declare (ORIGIN_DIRECT is only for the plugin's own number test). */
+    public const ORIGINS = [self::ORIGIN_CAMPAIGN, self::ORIGIN_SEGMENT, self::ORIGIN_DIRECT];
+
     /** callbackData of the messages sent by the plugin: PREFIX + the id of this row. */
     public const CALLBACK_PREFIX = 'ibs:';
 
@@ -32,6 +43,9 @@ class InfobipSmsSend
 
     /** Who asked for the send: 'infobip' (the campaign action), 'n8n-dispatch' or any caller's own name. */
     private string $source = self::SOURCE_INFOBIP;
+
+    /** ORIGIN_* of the send. */
+    private string $origin = self::ORIGIN_DIRECT;
 
     private ?int $leadId = null;
 
@@ -92,10 +106,12 @@ class InfobipSmsSend
             ->addIndex(['status', 'date_added'], 'infobip_sms_status')
             ->addIndex(['message_id'], 'infobip_sms_message')
             ->addIndex(['campaign_log_id'], 'infobip_sms_campaign_log')
-            ->addIndex(['source'], 'infobip_sms_source');
+            ->addIndex(['source'], 'infobip_sms_source')
+            ->addIndex(['origin'], 'infobip_sms_origin');
 
         $builder->addId();
         $builder->addNamedField('source', 'string', 'source');
+        $builder->addNamedField('origin', 'string', 'origin');
         $builder->addNamedField('leadId', 'integer', 'lead_id', true);
         $builder->addNamedField('numberId', 'integer', 'number_id', true);
         $builder->addNamedField('templateId', 'integer', 'template_id', true);
@@ -164,6 +180,18 @@ class InfobipSmsSend
     public function setTemplateId(?int $templateId): self
     {
         $this->templateId = $templateId;
+
+        return $this;
+    }
+
+    public function getOrigin(): string
+    {
+        return $this->origin;
+    }
+
+    public function setOrigin(string $origin): self
+    {
+        $this->origin = in_array($origin, [self::ORIGIN_CAMPAIGN, self::ORIGIN_SEGMENT, self::ORIGIN_DIRECT], true) ? $origin : self::ORIGIN_DIRECT;
 
         return $this;
     }

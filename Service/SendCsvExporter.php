@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SendCsvExporter
 {
-    private const COLUMNS = ['date', 'status', 'source', 'number', 'campaign', 'template', 'contact', 'phone', 'error'];
+    private const COLUMNS = ['date', 'status', 'source', 'origin', 'number', 'campaign', 'template', 'contact', 'phone', 'error'];
 
     public function __construct(
         private readonly SendListReader $reader,
@@ -36,6 +36,7 @@ class SendCsvExporter
 
             foreach ($reader->export($filters) as $send) {
                 $send['status']   = $translator->trans('mautic.infobip.send.status.'.$send['status']);
+                $send['origin']   = $send['originLabel'];
                 $send['number']   = $send['numberName'];
                 $send['campaign'] = $send['campaignName'];
                 $send['template'] = $send['templateName'];

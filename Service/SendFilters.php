@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticInfobipBundle\Service;
 
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
+
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -40,7 +42,7 @@ class SendFilters
      * @param array<string, mixed> $query
      * @param string|null          $format date format typed by the user (the screen's); null = Y-m-d only (REST, MCP)
      *
-     * @return array{campaign?: int, template?: int, number?: int, source?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string}
+     * @return array{campaign?: int, template?: int, number?: int, source?: string, origin?: string, status?: string, from?: \DateTimeImmutable, to?: \DateTimeImmutable, search?: string}
      */
     public function fromQuery(array $query, ?string $format = null): array
     {
@@ -55,6 +57,10 @@ class SendFilters
 
         if (is_string($query['source'] ?? null) && '' !== trim($query['source'])) {
             $filters['source'] = mb_substr(trim($query['source']), 0, 64);
+        }
+
+        if (is_string($query['origin'] ?? null) && in_array($query['origin'], InfobipSmsSend::ORIGINS, true)) {
+            $filters['origin'] = $query['origin'];
         }
 
         if (is_string($query['status'] ?? null) && in_array($query['status'], SendListReader::STATUSES, true)) {

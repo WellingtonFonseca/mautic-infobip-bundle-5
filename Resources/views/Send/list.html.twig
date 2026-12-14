@@ -82,6 +82,17 @@
             <div class="row">
                 <div class="col-md-3">
                     <div class="form-group">
+                        <label class="control-label" for="send-filter-origin">{{ 'mautic.infobip.send.filter.origin'|trans }}</label>
+                        <select id="send-filter-origin" name="origin" class="form-control">
+                            <option value="">{{ 'mautic.infobip.send.filter.all'|trans }}</option>
+                            {% for id, name in options.origins %}
+                                <option value="{{ id }}"{{ filters.origin is defined and filters.origin == id ? ' selected' : '' }}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
                         <label class="control-label" for="send-filter-from">{{ 'mautic.infobip.send.filter.from'|trans }}</label>
                         <input type="text" id="send-filter-from" name="from" value="{{ filters.from|default('') }}" class="form-control" data-toggle="date" data-format="{{ dateFormat }}" autocomplete="off">
                     </div>
@@ -118,7 +129,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'status', 'source', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
+                    {% for column in ['date', 'status', 'source', 'origin', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {
                             'text': 'mautic.infobip.send.column.' ~ column,
                             'class': 'col-infobipsend-' ~ column,
@@ -161,6 +172,7 @@
                         <td>{{ item.date }}</td>
                         <td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': item.status}, with_context = false) }}</td>
                         <td>{{ item.source }}</td>
+                        <td>{{ item.originLabel }}</td>
                         <td>{{ item.numberName }}</td>
                         <td>{% if item.campaignId %}<a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': item.campaignId}) }}" target="_blank" rel="noopener">{{ item.campaignName }}</a>{% else %}-{% endif %}</td>
                         <td>

@@ -67,6 +67,23 @@ class MauticInfobipBundle extends PluginBundleBase
         if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME)->hasColumn('request_body')) {
             $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME.' ADD request_body LONGTEXT DEFAULT NULL, ADD response_body LONGTEXT DEFAULT NULL');
         }
+
+        self::addOrigin($installedSchema, $factory);
+    }
+
+    /**
+     * 0.37.0: the origin of every send (campaign, segment or direct). The sends that already exist get it from the campaign log they hold.
+     */
+    private static function addOrigin(?Schema $installedSchema, MauticFactory $factory): void
+    {
+        $sends = MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME;
+
+        if (null !== $installedSchema && $installedSchema->hasTable($sends) && !$installedSchema->getTable($sends)->hasColumn('origin')) {
+            $connection = $factory->getDatabase();
+            $connection->executeStatement('ALTER TABLE '.$sends.' ADD origin VARCHAR(255) NOT NULL DEFAULT \'direct\'');
+            $connection->executeStatement('UPDATE '.$sends.' SET origin = \'campaign\' WHERE campaign_log_id IS NOT NULL');
+            $connection->executeStatement('CREATE INDEX infobip_sms_origin ON '.$sends.' (origin)');
+        }
     }
 
     /**

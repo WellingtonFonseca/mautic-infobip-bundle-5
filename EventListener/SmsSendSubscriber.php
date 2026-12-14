@@ -77,7 +77,7 @@ class SmsSendSubscriber implements EventSubscriberInterface
             $text    = SmsTemplateText::fill((string) $template->getText(), $this->resolve($variables, $contact));
             $summary = ['status' => $status, 'template' => $template->getId(), 'number' => $template->getInfobipNumberId(), 'to' => $phone, 'text' => $text];
 
-            $context = ['source' => InfobipSmsSend::SOURCE_INFOBIP, 'campaignLogId' => $log->getId(), 'templateId' => $template->getId()];
+            $context = ['source' => InfobipSmsSend::SOURCE_INFOBIP, 'origin' => InfobipSmsSend::ORIGIN_CAMPAIGN, 'campaignLogId' => $log->getId(), 'templateId' => $template->getId()];
 
             if ('test' === $status || 'paused' === $status) {
                 $this->sender->recordNotSent($number, $contact->getId(), $phone, $text, $context);

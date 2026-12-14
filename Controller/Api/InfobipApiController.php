@@ -90,6 +90,11 @@ class InfobipApiController extends CommonController
             }
         }
 
+        // Who calls the plugin says what the send is (campaign or segment), so the sends can be told apart later.
+        if (!in_array($data['origin'] ?? null, [InfobipSmsSend::ORIGIN_CAMPAIGN, InfobipSmsSend::ORIGIN_SEGMENT], true)) {
+            return $this->fail('origin: required, "campaign" or "segment"', 422);
+        }
+
         foreach (['text', 'phone'] as $key) {
             if (isset($data[$key]) && !is_string($data[$key]) && !is_int($data[$key])) {
                 return $this->fail($key.': must be a string', 422);
@@ -156,7 +161,7 @@ class InfobipApiController extends CommonController
             return $this->fail('phone: the contact has no valid phone (8-15 digits)', 422);
         }
 
-        $preview = ['dryRun' => $dry, 'number' => $number->getId(), 'contactId' => $contact->getId(), 'templateId' => $templateId, 'phone' => ltrim($phone, '+'), 'text' => $text];
+        $preview = ['dryRun' => $dry, 'origin' => (string) $data['origin'], 'number' => $number->getId(), 'contactId' => $contact->getId(), 'templateId' => $templateId, 'phone' => ltrim($phone, '+'), 'text' => $text];
 
         if (DoNotContact::IS_CONTACTABLE !== $dncModel->isContactable($contact, 'sms')) {
             return $this->fail('contactId: the contact is not contactable by SMS (do not contact)', 422);
@@ -166,7 +171,7 @@ class InfobipApiController extends CommonController
             return new JsonResponse($preview + ['sent' => false]);
         }
 
-        $answer = $sender->send($number, $contact->getId(), ltrim($phone, '+'), $text, ['source' => 'api', 'templateId' => $templateId]);
+        $answer = $sender->send($number, $contact->getId(), ltrim($phone, '+'), $text, ['source' => 'api', 'origin' => (string) $data['origin'], 'templateId' => $templateId]);
 
         return new JsonResponse($preview + [
             'sent'      => $answer['accepted'],
