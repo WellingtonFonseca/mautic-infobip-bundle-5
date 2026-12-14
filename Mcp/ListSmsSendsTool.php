@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticInfobipBundle\Mcp;
 
 use MauticPlugin\MauticInfobipBundle\Controller\Api\InfobipApiController;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Service\SendFilters;
 use MauticPlugin\MauticInfobipBundle\Service\SendListReader;
 use Symfony\Component\HttpFoundation\Request;
@@ -96,6 +97,9 @@ class ListSmsSendsTool extends AbstractInfobipTool
         }
         if (isset($query['status']) && !in_array($query['status'], SendListReader::STATUSES, true)) {
             return $this->error('"status" must be one of: '.implode(', ', SendListReader::STATUSES).'.');
+        }
+        if (isset($query['origin']) && !in_array($query['origin'], InfobipSmsSend::ORIGINS, true)) {
+            return $this->error('"origin" must be one of: '.implode(', ', InfobipSmsSend::ORIGINS).'.');
         }
         foreach (['from', 'to'] as $key) {
             if (isset($query[$key]) && !isset($this->filters->fromQuery([$key => $query[$key]])[$key])) {

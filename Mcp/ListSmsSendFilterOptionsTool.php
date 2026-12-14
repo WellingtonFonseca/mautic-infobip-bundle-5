@@ -29,7 +29,7 @@ class ListSmsSendFilterOptionsTool extends AbstractInfobipTool
 
     public function description(): string
     {
-        return 'Read-only. The values accepted by the filters of infobip_list_sms_sends: campaigns, templates and numbers (id + name; only the numbers and templates the user may view), sources and statuses. Writes nothing. Needs permission to view all Infobip sends.';
+        return 'Read-only. The values accepted by the filters of infobip_list_sms_sends: campaigns, templates and numbers (id + name; only the numbers and templates the user may view), sources, origins (campaign|segment|direct, id => label) and statuses. Writes nothing. Needs permission to view all Infobip sends.';
     }
 
     public function inputSchema(): array
@@ -39,7 +39,7 @@ class ListSmsSendFilterOptionsTool extends AbstractInfobipTool
 
     public function outputSchema(): array
     {
-        return ['type' => 'object', 'properties' => ['campaigns' => ['type' => 'array'], 'templates' => ['type' => 'array'], 'numbers' => ['type' => 'array'], 'sources' => ['type' => 'array'], 'statuses' => ['type' => 'array']], 'required' => ['campaigns', 'templates', 'numbers', 'sources', 'statuses']];
+        return ['type' => 'object', 'properties' => ['campaigns' => ['type' => 'array'], 'templates' => ['type' => 'array'], 'numbers' => ['type' => 'array'], 'sources' => ['type' => 'array'], 'origins' => ['type' => 'array'], 'statuses' => ['type' => 'array']], 'required' => ['campaigns', 'templates', 'numbers', 'sources', 'origins', 'statuses']];
     }
 
     public function call(array $args): array
