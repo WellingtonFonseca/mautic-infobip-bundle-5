@@ -16,7 +16,7 @@
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.phone'|trans }}</span></td><td>{{ send.phone ?: '-' }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.campaign'|trans }}</span></td><td>{% if send.campaignId %}<a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': send.campaignId}) }}" target="_blank" rel="noopener">{{ send.campaignName }}</a>{% else %}-{% endif %}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.source'|trans }}</span></td><td>{{ send.source }}</td></tr>
-                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.origin'|trans }}</span></td><td>{{ send.originLabel }}</td></tr>
+                    <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.origin'|trans }}</span></td><td>{{ include('@MauticInfobip/Send/_origin.html.twig', {'origin': send.origin, 'label': send.originLabel}, with_context = false) }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.template'|trans }}</span></td><td>{{ send.templateName }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.number'|trans }}</span></td><td>{{ send.numberName }}</td></tr>
                     <tr><td><span class="fw-b textTitle">{{ 'mautic.infobip.send.column.status'|trans }}</span></td><td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': send.status}, with_context = false) }}</td></tr>

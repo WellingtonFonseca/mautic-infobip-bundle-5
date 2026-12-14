@@ -129,7 +129,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'status', 'source', 'origin', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
+                    {% for column in ['date', 'status', 'origin', 'source', 'number', 'campaign', 'template', 'contact', 'phone', 'error'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {
                             'text': 'mautic.infobip.send.column.' ~ column,
                             'class': 'col-infobipsend-' ~ column,
@@ -171,8 +171,8 @@
                         </td>
                         <td>{{ item.date }}</td>
                         <td>{{ include('@MauticInfobip/Send/_status.html.twig', {'status': item.status}, with_context = false) }}</td>
+                        <td>{{ include('@MauticInfobip/Send/_origin.html.twig', {'origin': item.origin, 'label': item.originLabel}, with_context = false) }}</td>
                         <td>{{ item.source }}</td>
-                        <td>{{ item.originLabel }}</td>
                         <td>{{ item.numberName }}</td>
                         <td>{% if item.campaignId %}<a href="{{ path('mautic_campaign_action', {'objectAction': 'view', 'objectId': item.campaignId}) }}" target="_blank" rel="noopener">{{ item.campaignName }}</a>{% else %}-{% endif %}</td>
                         <td>

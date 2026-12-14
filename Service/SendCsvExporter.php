@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SendCsvExporter
 {
-    private const COLUMNS = ['date', 'status', 'source', 'origin', 'number', 'campaign', 'template', 'contact', 'phone', 'error'];
+    private const COLUMNS = ['date', 'status', 'origin', 'source', 'number', 'campaign', 'template', 'contact', 'phone', 'error'];
 
     public function __construct(
         private readonly SendListReader $reader,
