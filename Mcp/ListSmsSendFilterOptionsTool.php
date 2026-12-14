@@ -29,7 +29,7 @@ class ListSmsSendFilterOptionsTool extends AbstractInfobipTool
 
     public function description(): string
     {
-        return 'Read-only. The values accepted by the filters of infobip_list_sms_sends: campaigns, templates and numbers (id + name; only the numbers and templates the user may view), sources, origins (campaign|segment|direct, id => label) and statuses. Writes nothing. Needs permission to view all Infobip sends.';
+        return 'Read-only. The values accepted by the filters of infobip_list_sms_sends: campaigns, templates and numbers (id + name; only the numbers and templates the user may view), sources, origins (campaign|segment|direct, id + name) and statuses. Writes nothing. Needs permission to view all Infobip sends.';
     }
 
     public function inputSchema(): array
@@ -48,6 +48,18 @@ class ListSmsSendFilterOptionsTool extends AbstractInfobipTool
             return $this->error($message);
         }
 
-        return $this->fromApiResponse($this->controller->sendFilterOptionsAction($this->reader, $this->em));
+        $response = $this->fromApiResponse($this->controller->sendFilterOptionsAction($this->reader, $this->em));
+        if ($response['isError'] ?? true) {
+            return $response;
+        }
+
+        $body            = $response['structuredContent'];
+        $body['origins'] = array_map(
+            static fn (int|string $id, string $name): array => ['id' => (string) $id, 'name' => $name],
+            array_keys($this->reader->filterOptions()['origins']),
+            array_values($this->reader->filterOptions()['origins'])
+        );
+
+        return $this->ok($body);
     }
 }
