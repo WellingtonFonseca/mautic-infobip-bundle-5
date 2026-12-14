@@ -41,7 +41,7 @@ grupo: Visão geral
 
 - Em Infobip > Disparos SMS você vê os SMS enviados pela ação de campanha Enviar SMS (Infobip).
 - Colunas: data, contato, telefone, campanha, template, número, status e erro. Status: Pendente, Enviado, Entregue (relatório da Infobip), Falhou e Não enviado.
-- Filtros: contato ou telefone, campanha, status, template, número e período (De/Até). A lista tem 30 por página, com seletor. As datas De/Até usam o seletor de data do Mautic, no formato do idioma (dd/mm/aaaa em português).
+- Filtros: contato ou telefone, campanha, tipo (Campanha, Segmento ou Direto), status, template, número e período (De/Até). A lista tem 30 por página, com seletor. As datas De/Até usam o seletor de data do Mautic, no formato do idioma (dd/mm/aaaa em português).
 - O botão Exportar, ao lado de Filtrar, baixa um CSV com todos os disparos que combinam com os filtros (sem paginação), com as mesmas colunas da tela.
 - Com filtro de status, a tela olha os 5.000 disparos mais recentes que combinam; se houver mais, um aviso pede para reduzir o período.
 - O botão Detalhes abre o disparo: mensagem, ID da mensagem na Infobip, relatório de entrega, erro e a aba Histórico de status.
@@ -59,7 +59,7 @@ grupo: Visão geral
 - As rotas ficam em /api/infobip, com a autenticação da API do Mautic. As permissões são as mesmas das telas.
 - GET /api/infobip/sms-sends/{id}: status de um disparo, pelo id do disparo ou pelo id da mensagem na Infobip.
 - GET /api/infobip/contacts/{contactId}/sms-sends: disparos de um contato, paginados com start e limit.
-- POST /api/infobip/sms-sends: envia um SMS. Campos: number (id do número), contactId, templateId ou text, phone (opcional, troca o celular do contato) e dryRun.
+- POST /api/infobip/sms-sends: envia um SMS. Campos: number (id do número), contactId, origin (obrigatório: campaign ou segment), templateId ou text, phone (opcional, troca o celular do contato) e dryRun.
 - dryRun vale true por padrão: mostra o que seria enviado, sem enviar nem gravar nada. Só dryRun=false envia de verdade.
 - POST /api/infobip/sms-sends/recover: pede à Infobip o status dos disparos cujo relatório de entrega não chegou (como o comando infobip:sms:recover). Campos: maxAgeHours (1 a 48, padrão 48), dryRun (padrão true: só conta os candidatos, sem chamar a Infobip) e afterId (0 ou mais). Exige a permissão de recuperar disparos. Cada chamada consulta a Infobip no máximo 10 vezes; se truncated vier true, repita com afterId igual ao nextAfterId da resposta até acabar. afterId negativo ou não inteiro dá erro 422.
 - GET /api/infobip/numbers: lista os números de SMS. Filtros: search, published (0 ou 1), orderBy (name, id, sender, published), orderByDir (asc ou desc), page e limit (máximo 100). A resposta traz total, page, limit e numbers.
@@ -76,6 +76,6 @@ grupo: Visão geral
 - PATCH /api/infobip/sms-templates/{id}: edita só os campos enviados e devolve changes (de/para). Enviar só isPublished publica ou despublica. Aceita dryRun.
 - POST /api/infobip/sms-templates/{id}/clone: cria uma cópia despublicada do template. Aceita dryRun.
 - DELETE /api/infobip/sms-templates/{id}: exclui o template. Se uma campanha o usa, responde 409 com a lista de usos. Com dryRun=true só mostra o que seria excluído.
-- GET /api/infobip/sms-sends: lista os disparos, paginados com page e limit. Filtros: campaign, template, number, source, status, search, from e to (AAAA-MM-DD, no fuso do sistema).
+- GET /api/infobip/sms-sends: lista os disparos, paginados com page e limit. Filtros: campaign, template, number, source, origin (campaign, segment ou direct), status, search, from e to (AAAA-MM-DD, no fuso do sistema).
 - GET /api/infobip/sms-sends/filter-options: opções dos filtros (campanhas, templates, números, origens e status) que o usuário pode ver.
 - GET /api/infobip/sms-sends/export: baixa os disparos em CSV, com os mesmos filtros da lista.
