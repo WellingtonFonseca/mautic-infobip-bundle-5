@@ -83,4 +83,17 @@ class MauticInfobipIntegrationTest extends TestCase
 
         $this->assertArrayNotHasKey('custom', (array) $note);
     }
+
+    public function testCustomNoteCarriesAboutBlockParameters(): void
+    {
+        $notes = $this->integration()->getFormNotes('custom');
+
+        $this->assertTrue($notes['custom']);
+        $this->assertSame('@MauticInfobip/Integration/_notes.html.twig', $notes['template']);
+        $config = require __DIR__.'/../../../Config/config.php';
+        $this->assertSame($config['version'], $notes['parameters']['version'], 'the About version must come from Config/config.php');
+        $this->assertSame(MauticInfobipIntegration::ICON, $notes['parameters']['icon']);
+        $this->assertSame(MauticInfobipIntegration::DOCS_URL, $notes['parameters']['docsUrl']);
+        $this->assertArrayHasKey('days', $notes['parameters'], 'the change log must keep working');
+    }
 }
