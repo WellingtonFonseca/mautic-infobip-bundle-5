@@ -113,7 +113,7 @@
                             </div>
                             <div class="row">
                                 <div class="col-xs-6">{{ form_row(form.baseUrl) }}</div>
-                                <div class="col-xs-6"><div class="alert alert-info">{{ 'mautic.infobip.number.base_url.help'|trans }}</div></div>
+                                <div class="col-xs-6"><div class="alert alert-info mp-collapse-alert"><span class="mp-ca-text">{{ 'mautic.infobip.number.base_url.help'|trans }}</span><span class="mp-ca-bar"></span></div></div>
                             </div>
                             <div class="row">
                                 <div class="col-xs-6">
@@ -128,16 +128,16 @@
                                         {{ form_errors(form.plainApiKey) }}
                                     </div>
                                 </div>
-                                <div class="col-xs-6"><div class="alert alert-info">{{ (entity.id ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help')|trans }}</div></div>
+                                <div class="col-xs-6"><div class="alert alert-info mp-collapse-alert"><span class="mp-ca-text">{{ (entity.id ? 'mautic.infobip.number.api_key.help_saved' : 'mautic.infobip.number.api_key.help')|trans }}</span><span class="mp-ca-bar"></span></div></div>
                             </div>
                             <div class="row">
                                 <div class="col-xs-6">{{ form_row(form.optOutKeywords) }}</div>
-                                <div class="col-xs-6"><div class="alert alert-info">{{ 'mautic.infobip.number.optout_keywords.help'|trans }}</div></div>
+                                <div class="col-xs-6"><div class="alert alert-info mp-collapse-alert"><span class="mp-ca-text">{{ 'mautic.infobip.number.optout_keywords.help'|trans }}</span><span class="mp-ca-bar"></span></div></div>
                             </div>
                             {% if entity.id %}
                                 <div class="row">
                                     <div class="col-xs-6"><div class="d-flex gap-xs">{% include '@MauticInfobip/Number/_test_button.html.twig' with {'number': entity} only %}</div></div>
-                                    <div class="col-xs-6"><div class="alert alert-warning">{{ 'mautic.infobip.number.test.help'|trans }}</div></div>
+                                    <div class="col-xs-6"><div class="alert alert-warning mp-collapse-alert"><span class="mp-ca-text">{{ 'mautic.infobip.number.test.help'|trans }}</span><span class="mp-ca-bar"></span></div></div>
                                 </div>
                                 {# The answer of the test (Assets/js/infobip-numbers.js): a green alert (passed checks) and a red one (failed), over the whole width. #}
                                 <div class="row">
