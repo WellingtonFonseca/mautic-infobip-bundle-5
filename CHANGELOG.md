@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-14
+<!-- v0.35.0 -->
 - Formulário do número: o texto de ajuda do Remetente agora explica o formato (número internacional só com dígitos ou ID alfanumérico aprovado, registrado na conta Infobip) e avisa que algumas operadoras podem trocar o remetente.
 - Formulário do número: os avisos de ajuda ao lado dos campos agora são recolhíveis.
 
