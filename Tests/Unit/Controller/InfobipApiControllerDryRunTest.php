@@ -71,7 +71,7 @@ class InfobipApiControllerDryRunTest extends TestCase
         $c = (new \ReflectionClass(InfobipApiController::class))->newInstanceWithoutConstructor();
         (new \ReflectionProperty(CommonController::class, 'security'))->setValue($c, $security);
 
-        $body = ['number' => 5, 'contactId' => 9, 'text' => 'hello', 'phone' => '+5511988887777'];
+        $body = ['number' => 5, 'contactId' => 9, 'origin' => 'segment', 'text' => 'hello', 'phone' => '+5511988887777'];
         if (null !== $dryRun) {
             $body['dryRun'] = $dryRun;
         }

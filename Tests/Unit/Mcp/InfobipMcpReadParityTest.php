@@ -271,7 +271,7 @@ class InfobipMcpReadParityTest extends TestCase
         $reader = $this->createMock(SendListReader::class);
         $reader->expects($this->never())->method('search');
         $tool = new ListSmsSendsTool($this->controller(), $reader, $this->filters());
-        foreach ([['status' => 'bogus'], ['from' => '02/01/2026'], ['to' => 'nope'], ['limit' => 101], ['page' => 0], ['campaign' => 0], ['source' => 3], ['bogus' => 1]] as $args) {
+        foreach ([['status' => 'bogus'], ['from' => '02/01/2026'], ['to' => 'nope'], ['limit' => 101], ['page' => 0], ['campaign' => 0], ['source' => 3], ['origin' => 'bogus'], ['bogus' => 1]] as $args) {
             $this->assertTrue($tool->call($args)['isError'], json_encode($args));
         }
         $denied = (new ListSmsSendsTool($this->controller(['infobip:sends:viewother']), $reader, $this->filters()))->call([]);
@@ -282,7 +282,7 @@ class InfobipMcpReadParityTest extends TestCase
     public function testFilterOptionsListOnlyViewableNumbersAndTemplatesAndAllStatuses(): void
     {
         $reader = $this->createMock(SendListReader::class);
-        $reader->method('filterOptions')->willReturn(['campaigns' => [2 => 'camp'], 'sources' => ['campaign' => 'Campaign']]);
+        $reader->method('filterOptions')->willReturn(['campaigns' => [2 => 'camp'], 'sources' => ['campaign' => 'Campaign'], 'origins' => ['campaign' => 'Campaign', 'segment' => 'Segment']]);
         $em   = $this->em([$this->number(2, 'read-parity · b'), $this->number(1, 'read-parity · a')], [$this->template(9, 'read-parity · t', 1)]);
         $r    = (new ListSmsSendFilterOptionsTool($this->controller(), $reader, $em))->call([]);
         $this->assertFalse($r['isError']);
@@ -291,6 +291,7 @@ class InfobipMcpReadParityTest extends TestCase
         $this->assertSame([['id' => 9, 'name' => 'read-parity · t']], $o['templates']);
         $this->assertSame([['id' => 2, 'name' => 'camp']], $o['campaigns']);
         $this->assertSame([['id' => 'campaign', 'name' => 'Campaign']], $o['sources']);
+        $this->assertSame([['id' => 'campaign', 'name' => 'Campaign'], ['id' => 'segment', 'name' => 'Segment']], $o['origins']);
         $this->assertSame(SendListReader::STATUSES, $o['statuses']);
 
         $hidden = (new ListSmsSendFilterOptionsTool($this->controller(['infobip:numbers:viewown', 'infobip:smstemplates:viewown']), $reader, $em))->call([])['structuredContent'];

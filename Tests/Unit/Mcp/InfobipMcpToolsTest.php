@@ -71,7 +71,7 @@ class InfobipMcpToolsTest extends TestCase
     public function testSendSmsDefaultsToDryRunAndSendsNothing(): void
     {
         $r = $this->sendTool(self::OK_ANSWER, DoNotContact::IS_CONTACTABLE, $s, false)
-            ->call(['number' => 5, 'contactId' => 9, 'text' => 'hello', 'phone' => '+5511988887777']);
+            ->call(['number' => 5, 'contactId' => 9, 'origin' => 'segment', 'text' => 'hello', 'phone' => '+5511988887777']);
         $this->assertFalse($r['isError']);
         $this->assertTrue($r['structuredContent']['dryRun']);
         $this->assertFalse($r['structuredContent']['sent']);
@@ -80,7 +80,7 @@ class InfobipMcpToolsTest extends TestCase
 
     public function testSendSmsReallySendsOnlyWithDryRunFalse(): void
     {
-        $r = $this->sendTool(self::OK_ANSWER)->call(['number' => 5, 'contactId' => 9, 'text' => 'hello', 'phone' => '5511988887777', 'dryRun' => false]);
+        $r = $this->sendTool(self::OK_ANSWER)->call(['number' => 5, 'contactId' => 9, 'origin' => 'segment', 'text' => 'hello', 'phone' => '5511988887777', 'dryRun' => false]);
         $this->assertFalse($r['isError']);
         $this->assertTrue($r['structuredContent']['sent']);
         $this->assertSame(77, $r['structuredContent']['sendId']);
@@ -89,7 +89,7 @@ class InfobipMcpToolsTest extends TestCase
     public function testSendSmsProviderRejectionKeepsSentFalseSendIdAndError(): void
     {
         $r = $this->sendTool(['accepted' => false, 'sendId' => 78, 'messageId' => null, 'error' => 'rejected', 'code' => 'REJECTED_NETWORK'])
-            ->call(['number' => 5, 'contactId' => 9, 'text' => 'hello', 'phone' => '5511988887777', 'dryRun' => false]);
+            ->call(['number' => 5, 'contactId' => 9, 'origin' => 'segment', 'text' => 'hello', 'phone' => '5511988887777', 'dryRun' => false]);
         $this->assertFalse($r['isError'], '502 with sent=false is a result, not a tool error');
         $this->assertFalse($r['structuredContent']['sent']);
         $this->assertSame(78, $r['structuredContent']['sendId']);
@@ -99,7 +99,7 @@ class InfobipMcpToolsTest extends TestCase
     public function testSendSmsRefusesContactUnderDoNotContactWithoutSending(): void
     {
         $r = $this->sendTool(self::OK_ANSWER, DoNotContact::UNSUBSCRIBED, $s, false)
-            ->call(['number' => 5, 'contactId' => 9, 'text' => 'hello', 'phone' => '5511988887777', 'dryRun' => false]);
+            ->call(['number' => 5, 'contactId' => 9, 'origin' => 'segment', 'text' => 'hello', 'phone' => '5511988887777', 'dryRun' => false]);
         $this->assertTrue($r['isError']);
         $this->assertStringContainsString('do not contact', $r['content'][0]['text']);
     }
@@ -114,6 +114,9 @@ class InfobipMcpToolsTest extends TestCase
             ['number' => 5, 'contactId' => 9, 'dryRun' => 'false'],
             ['number' => 5, 'contactId' => 9, 'text' => 12],
             ['number' => 5, 'contactId' => 9, 'bogus' => 1],
+            ['number' => 5, 'contactId' => 9, 'text' => 'hello'],
+            ['number' => 5, 'contactId' => 9, 'text' => 'hello', 'origin' => 'bogus'],
+            ['number' => 5, 'contactId' => 9, 'text' => 'hello', 'origin' => 'direct'],
         ] as $args) {
             $this->assertTrue($tool->call($args)['isError'], json_encode($args));
         }
@@ -121,7 +124,7 @@ class InfobipMcpToolsTest extends TestCase
 
     public function testSendSmsWithoutTextOrTemplateIsAnError(): void
     {
-        $r = $this->sendTool(self::OK_ANSWER, DoNotContact::IS_CONTACTABLE, $s, false)->call(['number' => 5, 'contactId' => 9, 'dryRun' => false]);
+        $r = $this->sendTool(self::OK_ANSWER, DoNotContact::IS_CONTACTABLE, $s, false)->call(['number' => 5, 'contactId' => 9, 'origin' => 'campaign', 'dryRun' => false]);
         $this->assertTrue($r['isError']);
     }
 
