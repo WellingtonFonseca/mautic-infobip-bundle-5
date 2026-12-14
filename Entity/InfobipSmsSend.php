@@ -111,7 +111,7 @@ class InfobipSmsSend
 
         $builder->addId();
         $builder->addNamedField('source', 'string', 'source');
-        $builder->addNamedField('origin', 'string', 'origin');
+        $builder->createField('origin', 'string')->columnName('origin')->option('default', self::ORIGIN_DIRECT)->build();
         $builder->addNamedField('leadId', 'integer', 'lead_id', true);
         $builder->addNamedField('numberId', 'integer', 'number_id', true);
         $builder->addNamedField('templateId', 'integer', 'template_id', true);

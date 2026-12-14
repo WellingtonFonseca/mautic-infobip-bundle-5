@@ -118,6 +118,7 @@ class MauticInfobipBundle extends PluginBundleBase
 
             $connection->insert($table, [
                 'source'          => InfobipSmsSend::SOURCE_INFOBIP,
+                'origin'          => InfobipSmsSend::ORIGIN_CAMPAIGN,
                 'lead_id'         => (int) $row['lead_id'],
                 'number_id'       => isset($send['number']) ? (int) $send['number'] : null,
                 'template_id'     => isset($send['template']) ? (int) $send['template'] : null,
