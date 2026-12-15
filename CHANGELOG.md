@@ -6,6 +6,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.35.0 -->
 <!-- v0.36.0 -->
 <!-- v0.37.0 -->
+<!-- v0.38.0 -->
 - Lista e detalhe de envios: nova coluna Tipo (Campanha, Segmento ou Direto), com filtro Tipo; o CSV exportado também traz o Tipo.
 - Enviar SMS pela API e pelo MCP agora exige o campo origin (campaign ou segment), gravado como Tipo do envio. O teste de número fica como Direto.
 - Configurações do plugin: nova aba Sobre, com a descrição do plugin e o link da documentação online.
