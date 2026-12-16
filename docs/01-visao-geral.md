@@ -59,7 +59,7 @@ grupo: Visão geral
 - As rotas ficam em /api/infobip, com a autenticação da API do Mautic. As permissões são as mesmas das telas.
 - GET /api/infobip/sms-sends/{id}: status de um disparo, pelo id do disparo ou pelo id da mensagem na Infobip.
 - GET /api/infobip/contacts/{contactId}/sms-sends: disparos de um contato, paginados com start e limit.
-- POST /api/infobip/sms-sends: envia um SMS. Campos: number (id do número), contactId, origin (obrigatório: campaign ou segment), templateId ou text, phone (opcional, troca o celular do contato) e dryRun.
+- POST /api/infobip/sms-sends: envia um SMS. Campos: number (id do número), contactId, origin (obrigatório: campaign ou segment), templateId ou text, source (opcional: api, padrão, ou n8n), phone (opcional, troca o celular do contato) e dryRun.
 - dryRun vale true por padrão: mostra o que seria enviado, sem enviar nem gravar nada. Só dryRun=false envia de verdade.
 - POST /api/infobip/sms-sends/recover: pede à Infobip o status dos disparos cujo relatório de entrega não chegou (como o comando infobip:sms:recover). Campos: maxAgeHours (1 a 48, padrão 48), dryRun (padrão true: só conta os candidatos, sem chamar a Infobip) e afterId (0 ou mais). Exige a permissão de recuperar disparos. Cada chamada consulta a Infobip no máximo 10 vezes; se truncated vier true, repita com afterId igual ao nextAfterId da resposta até acabar. afterId negativo ou não inteiro dá erro 422.
 - GET /api/infobip/numbers: lista os números de SMS. Filtros: search, published (0 ou 1), orderBy (name, id, sender, published), orderByDir (asc ou desc), page e limit (máximo 100). A resposta traz total, page, limit e numbers.

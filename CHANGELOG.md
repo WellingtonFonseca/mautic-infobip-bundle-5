@@ -2,6 +2,9 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-16
+- Enviar SMS pela API e pelo MCP: novo campo opcional source (api ou n8n; padrão api), gravado no envio. Valor inválido retorna erro e nada é enviado.
+
 ## 2026-12-14
 <!-- v0.35.0 -->
 <!-- v0.36.0 -->
