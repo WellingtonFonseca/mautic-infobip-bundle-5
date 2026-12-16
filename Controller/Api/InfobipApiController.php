@@ -107,8 +107,8 @@ class InfobipApiController extends CommonController
         $source = 'api';
 
         if (isset($data['source'])) {
-            if (!is_string($data['source']) || !in_array($data['source'], ['n8n'], true)) {
-                return $this->fail('source: must be "n8n" (optional, default "api")', 422);
+            if (!is_string($data['source']) || !in_array($data['source'], ['api', 'n8n'], true)) {
+                return $this->fail('source: must be "api" or "n8n" (optional, default "api")', 422);
             }
             $source = $data['source'];
         }
