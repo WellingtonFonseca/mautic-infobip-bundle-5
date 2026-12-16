@@ -104,6 +104,15 @@ class InfobipApiController extends CommonController
         if (isset($data['dryRun']) && !is_bool($data['dryRun']) && !is_scalar($data['dryRun'])) {
             return $this->fail('dryRun: must be a boolean', 422);
         }
+        $source = 'api';
+
+        if (isset($data['source'])) {
+            if (!is_string($data['source']) || !in_array($data['source'], ['n8n'], true)) {
+                return $this->fail('source: must be "n8n" (optional, default "api")', 422);
+            }
+            $source = $data['source'];
+        }
+
         $dry  = !in_array(strtolower(trim((string) (is_bool($data['dryRun'] ?? null) ? ($data['dryRun'] ? '1' : '0') : ($data['dryRun'] ?? '')))), ['0', 'false'], true);
 
         $number = $em->getRepository(InfobipNumber::class)->find((int) ($data['number'] ?? 0));
@@ -171,7 +180,7 @@ class InfobipApiController extends CommonController
             return new JsonResponse($preview + ['sent' => false]);
         }
 
-        $answer = $sender->send($number, $contact->getId(), ltrim($phone, '+'), $text, ['source' => 'api', 'origin' => (string) $data['origin'], 'templateId' => $templateId]);
+        $answer = $sender->send($number, $contact->getId(), ltrim($phone, '+'), $text, ['source' => $source, 'origin' => (string) $data['origin'], 'templateId' => $templateId]);
 
         return new JsonResponse($preview + [
             'sent'      => $answer['accepted'],
