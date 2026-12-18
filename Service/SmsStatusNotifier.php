@@ -37,7 +37,9 @@ class SmsStatusNotifier
             $this->dispatcher->dispatch(new SmsStatusChangedEvent($send, $oldStatus, $source, $occurredAt ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')), $newStatus), InfobipEvents::SMS_STATUS_CHANGED);
         } catch (\Throwable $e) {
             $this->logger->error('Infobip: a listener of the SMS status event failed.', ['send_id' => $send->getId(), 'source' => $source, 'error' => $e->getMessage()]);
-            EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_SEND, 'status listener failed', $send->getLeadId(), $send->getMessageId(), sprintf('a listener of the SMS status event failed (%s): %s', $source, get_debug_type($e)), true, null, $send->getId());
+            if (SmsStatusChangedEvent::SOURCE_RECOVER !== $source) {
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_SEND, 'status listener failed', $send->getLeadId(), $send->getMessageId(), sprintf('a listener of the SMS status event failed (%s): %s', $source, get_debug_type($e)), true, null, $send->getId());
+            }
         }
     }
 }

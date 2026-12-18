@@ -93,8 +93,11 @@ class SmsReportProcessor
             // A fact about the phone: applied for any report of a known message, the model does not mark twice.
             if ($failed && $leadId > 0 && InfobipErrorCodes::isContactKind($kind)) {
                 $reason = InfobipErrorCodes::KIND_CONTACT_UNSUBSCRIBE === $kind ? DoNotContact::UNSUBSCRIBED : DoNotContact::BOUNCED;
-                $this->dncModel->addDncForContact($leadId, 'sms', $reason, 'Infobip: '.($event->getErrorName() ?? $event->getStatusName()));
-                $this->note($source, $event, $send, 'contact marked do-not-contact', sprintf('%s: %s', DoNotContact::UNSUBSCRIBED === $reason ? 'unsubscribed' : 'bounced', (string) ($event->getErrorName() ?? $event->getStatusName())), false, $leadId);
+                $added = $this->dncModel->addDncForContact($leadId, 'sms', $reason, 'Infobip: '.($event->getErrorName() ?? $event->getStatusName()));
+
+                if (false !== $added) {
+                    $this->note($source, $event, $send, 'contact marked do-not-contact', sprintf('%s: %s', DoNotContact::UNSUBSCRIBED === $reason ? 'unsubscribed' : 'bounced', (string) ($event->getErrorName() ?? $event->getStatusName())), false, $leadId);
+                }
             }
 
             if ($changed && $failed && InfobipErrorCodes::KIND_ACCOUNT === $kind) {
@@ -208,7 +211,10 @@ class SmsReportProcessor
                 ->getQuery()->getSingleScalarResult();
 
             if ($earlier > 0) {
-                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_ALERT, 'account alert skipped', null, $event->getMessageId(), sprintf('already raised in the last 6 hours (%s, number #%d)', $code, $event->getNumberId()), false, null, $send->getId());
+                // The recover cron logs only its start and end (Wellington #4).
+                if (SmsStatusChangedEvent::SOURCE_RECOVER !== $source) {
+                    EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_ALERT, 'account alert skipped', null, $event->getMessageId(), sprintf('already raised in the last 6 hours (%s, number #%d)', $code, $event->getNumberId()), false, null, $send->getId());
+                }
 
                 return;
             }
@@ -221,7 +227,11 @@ class SmsReportProcessor
         }
 
         $this->logger->error('Infobip: an SMS was refused because of the account.', ['number_id' => $event->getNumberId(), 'code' => $code, 'description' => $event->getDescription()]);
-        EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_ALERT, 'account alert raised', null, $event->getMessageId(), sprintf('%s (number #%d)', $code, $event->getNumberId()), true, null, $send?->getId());
+
+        if (SmsStatusChangedEvent::SOURCE_RECOVER !== $source) {
+            EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_ALERT, 'account alert raised', null, $event->getMessageId(), sprintf('%s (number #%d)', $code, $event->getNumberId()), true, null, $send?->getId());
+        }
+
         $this->dispatcher->dispatch($event, InfobipEvents::SMS_ACCOUNT_ERROR);
     }
 
