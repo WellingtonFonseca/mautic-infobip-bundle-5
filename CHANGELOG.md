@@ -2,6 +2,10 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-18
+<!-- v0.40.0 -->
+- Nova aba Log na configuração do plugin Infobip: registra cada passo do SMS (envio, relatórios de entrega, respostas e descadastro, cron de recuperação, ignorados e erros) com as respostas da Infobip, dados pessoais mascarados. Fica 30 dias. Escolha o período e baixe em CSV ou Excel (permissão para gerenciar plugins).
+
 ## 2026-12-16
 <!-- v0.39.0 -->
 - Enviar SMS pela API e pelo MCP: novo campo opcional source (api ou n8n; padrão api), gravado no envio. Valor inválido retorna erro e nada é enviado.

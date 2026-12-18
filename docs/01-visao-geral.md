@@ -47,6 +47,12 @@ grupo: Visão geral
 - O botão Detalhes abre o disparo: mensagem, ID da mensagem na Infobip, relatório de entrega, erro e a aba Histórico de status.
 - Permissão: seção Disparos SMS em Configurações > Funções (só ver é usado).
 
+## 3.3 Aba Log {#log}
+
+- Na configuração do plugin Infobip há a aba Log (Step-by-step log). Ela registra cada passo do SMS: envio, relatórios de entrega, respostas e descadastro, cron de recuperação, ignorados e erros, na ordem em que aconteceram, com as respostas da Infobip. Dados pessoais são mascarados. Os registros ficam 30 dias.
+- Não há tabela na tela: escolha o período (From e To, datas no formato do idioma do sistema) e clique em Download CSV ou Download Excel para enviar o arquivo no chat. Sem datas, baixa tudo (no máximo as 50.000 linhas mais novas no CSV e 5.000 no Excel; uma linha avisa quando as mais antigas ficaram de fora). Horários no fuso do sistema.
+- O download exige a permissão de gerenciar plugins, a mesma da tela de configuração.
+
 ## 4. Descadastro por resposta de SMS {#descadastro}
 
 - Se o contato responder o SMS só com uma palavra de descadastro (a resposta inteira, sem diferenciar maiúsculas e acentos), ele é marcado como Não contatar no canal SMS.
