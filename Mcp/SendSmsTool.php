@@ -9,6 +9,7 @@ use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use Mautic\LeadBundle\Model\LeadModel;
 use MauticPlugin\MauticInfobipBundle\Controller\Api\InfobipApiController;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -22,6 +23,7 @@ class SendSmsTool extends AbstractInfobipTool
         private LeadModel $leads,
         private InfobipSmsSender $sender,
         private DncModel $dncModel,
+        private EventLog $eventLog,
     ) {
     }
 
@@ -119,6 +121,6 @@ class SendSmsTool extends AbstractInfobipTool
         $args['dryRun'] = $args['dryRun'] ?? true;
         $request        = new Request([], [], [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($args));
 
-        return $this->fromApiResponse($this->controller->sendSmsAction($request, $this->em, $this->leads, $this->sender, $this->dncModel));
+        return $this->fromApiResponse($this->controller->sendSmsAction($request, $this->em, $this->leads, $this->sender, $this->dncModel, $this->eventLog));
     }
 }
