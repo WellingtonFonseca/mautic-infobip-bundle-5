@@ -77,7 +77,7 @@ class InfobipApiControllerDryRunTest extends TestCase
         }
         $request = new Request([], [], [], [], [], ['REQUEST_METHOD' => 'POST'], json_encode($body));
 
-        $r    = $c->sendSmsAction($request, $em, $leads, $sender, $dnc);
+        $r    = $c->sendSmsAction($request, $em, $leads, $sender, $dnc, $this->createMock(\MauticPlugin\MauticInfobipBundle\Service\Log\EventLog::class));
         $json = json_decode((string) $r->getContent(), true);
 
         $this->assertSame($mustSend ? 201 : 200, $r->getStatusCode());

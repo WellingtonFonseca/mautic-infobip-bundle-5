@@ -26,6 +26,24 @@ class MauticInfobipIntegrationTest extends TestCase
         $property = new \ReflectionProperty(AbstractIntegration::class, 'dispatcher');
         $property->setValue($integration, $dispatcher);
 
+        // getFormNotes() reads the locale to pick the Log tab's date format.
+        $translator = new class() implements \Symfony\Contracts\Translation\TranslatorInterface, \Symfony\Contracts\Translation\LocaleAwareInterface {
+            public function trans(string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string
+            {
+                return $id;
+            }
+
+            public function getLocale(): string
+            {
+                return 'pt_BR';
+            }
+
+            public function setLocale(string $locale): void
+            {
+            }
+        };
+        (new \ReflectionProperty(AbstractIntegration::class, 'translator'))->setValue($integration, $translator);
+
         return $integration;
     }
 

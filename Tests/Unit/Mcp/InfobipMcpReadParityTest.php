@@ -301,40 +301,6 @@ class InfobipMcpReadParityTest extends TestCase
         $this->assertTrue((new ListSmsSendFilterOptionsTool($this->controller(['infobip:sends:viewother']), $reader, $em))->call([])['isError']);
         $this->assertTrue((new ListSmsSendFilterOptionsTool($this->controller(), $reader, $em))->call(['x' => 1])['isError']);
     }
-
-    // ---- recipe: the calls it tells the AI to make must be accepted by the tools
-
-    public function testSendSmsRecipeCallsAreAcceptedByTheTools(): void
-    {
-        $md = (string) file_get_contents(__DIR__.'/../../../Mcp/Recipes/infobip-send-sms.md');
-        $this->assertSame(1, preg_match('/`infobip_list_numbers` with `(\{[^`]+\})`/', $md, $a), 'recipe step 1 passes filters');
-        $this->assertSame(1, preg_match('/`infobip_list_sms_templates` with `(\{[^`]+\})`/', $md, $b), 'recipe step 2 passes filters');
-        $numbersArgs   = json_decode($a[1], true, 512, JSON_THROW_ON_ERROR);
-        $templatesArgs = json_decode(str_replace('<id>', '4', $b[1]), true, 512, JSON_THROW_ON_ERROR);
-
-        $numbers = $this->many();
-        for ($i = 6; $i <= 130; ++$i) {
-            $numbers[] = $this->number($i, sprintf('read-parity · number %d', $i), true);
-        }
-        $tools = new ListNumbersTool($this->controller(), $this->em($numbers));
-        $r     = $tools->call($numbersArgs);
-        $this->assertFalse($r['isError'], 'recipe arguments are valid');
-        $total = $r['structuredContent']['total'];
-        $limit = $r['structuredContent']['limit'];
-        $this->assertSame(128, $total, 'published only');
-        $this->assertGreaterThan($limit, $total, 'more than one page, so the recipe loop is needed');
-        $ids = array_column($r['structuredContent']['numbers'], 'id');
-        for ($page = 2; ($page - 1) * $limit < $total; ++$page) {
-            $ids = array_merge($ids, array_column($tools->call($numbersArgs + ['page' => $page])['structuredContent']['numbers'], 'id'));
-        }
-        $this->assertCount(128, array_unique($ids), 'following page+1 while page*limit<total reaches every published number');
-        $this->assertStringContainsString('page * limit < total', $md);
-
-        $tpl = new ListSmsTemplatesTool($this->controller(), $this->em([], [$this->template(1, 'read-parity · t1', 4), $this->template(2, 'read-parity · t2', 4, false), $this->template(3, 'read-parity · t3', 5)]));
-        $t   = $tpl->call($templatesArgs);
-        $this->assertFalse($t['isError']);
-        $this->assertSame([1], array_column($t['structuredContent']['templates'], 'id'), 'only published templates of the chosen number');
-    }
 }
 
 

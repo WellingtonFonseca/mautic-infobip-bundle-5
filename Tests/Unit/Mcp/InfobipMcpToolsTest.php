@@ -19,6 +19,7 @@ use MauticPlugin\MauticInfobipBundle\Mcp\ListContactSmsSendsTool;
 use MauticPlugin\MauticInfobipBundle\Mcp\ListNumbersTool;
 use MauticPlugin\MauticInfobipBundle\Mcp\ListSmsTemplatesTool;
 use MauticPlugin\MauticInfobipBundle\Mcp\SendSmsTool;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\SendListReader;
 use PHPUnit\Framework\Attributes\Group;
@@ -63,7 +64,7 @@ class InfobipMcpToolsTest extends TestCase
         $sender = $this->createMock(InfobipSmsSender::class);
         $sender->expects($expectSend ? $this->once() : $this->never())->method('send')->willReturn($answer);
 
-        return new SendSmsTool($this->controller(), $em, $this->lead(), $sender, $dncModel);
+        return new SendSmsTool($this->controller(), $em, $this->lead(), $sender, $dncModel, $this->createMock(EventLog::class));
     }
 
     private const OK_ANSWER = ['accepted' => true, 'sendId' => 77, 'messageId' => 'mid-1', 'error' => null, 'code' => null];
