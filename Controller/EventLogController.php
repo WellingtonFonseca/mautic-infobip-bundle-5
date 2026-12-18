@@ -55,12 +55,11 @@ class EventLogController extends CommonController
             }
         }
 
-        $name   = 'infobip-log-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
-        $filter = $period;
+        $name = 'infobip-log-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
 
         if ('xlsx' === $request->query->get('format')) {
             $cap       = InfobipEventLogEntryRepository::XLSX_MAX_ROWS;
-            $found     = $entries->filtered($filter, $cap + 1, 32000);
+            $found     = $entries->filtered($period, $cap + 1, 32000);
             $truncated = count($found) > $cap;
             $rows      = array_map(fn (array $row): array => $this->present($row, $zone), $truncated ? array_slice($found, 1) : $found);
 
@@ -71,7 +70,7 @@ class EventLogController extends CommonController
             return $this->excel($rows, $name);
         }
 
-        return $this->csv($entries, $filter, $zone, $name);
+        return $this->csv($entries, $period, $zone, $name);
     }
 
     /**
