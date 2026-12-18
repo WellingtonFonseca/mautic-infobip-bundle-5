@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class SendFilters
 {
     /** The date typed in the filter fields, per language (the date picker of the Mautic pattern uses the same format). */
-    private const DATE_FORMATS = ['pt_BR' => 'd/m/Y', 'en' => 'm/d/Y', 'en_GB' => 'd/m/Y'];
+    public const DATE_FORMATS = ['pt_BR' => 'd/m/Y', 'en' => 'm/d/Y', 'en_GB' => 'd/m/Y'];
 
     public function __construct(
         private readonly CoreParametersHelper $params,

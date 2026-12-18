@@ -7,7 +7,7 @@ use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 return [
     'name'         => 'Infobip',
     'description'  => 'Infobip for Mautic: SMS through the Infobip API.',
-    'version'      => '0.39.0',
+    'version'      => '0.40.0',
     'author'       => 'Wellington Fonseca',
     'routes'       => [
         'main' => [
@@ -41,6 +41,11 @@ return [
                 'path'         => '/infobip/sms-sends/details/{id}',
                 'controller'   => 'MauticPlugin\\MauticInfobipBundle\\Controller\\SendController::detailsAction',
                 'requirements' => ['id' => '\\d+'],
+            ],
+            // The Log tab of the plugin settings: CSV / Excel of the step-by-step log (Controller/EventLogController).
+            'mautic_infobip_eventlog_download' => [
+                'path'       => '/infobip/log/download',
+                'controller' => 'MauticPlugin\\MauticInfobipBundle\\Controller\\EventLogController::downloadAction',
             ],
         ],
         // REST API (/api/infobip/*): Controller/Api/InfobipApiController, same permissions as the screens.

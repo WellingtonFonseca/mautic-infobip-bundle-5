@@ -8,6 +8,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Mautic\CoreBundle\Factory\MauticFactory;
 use Mautic\PluginBundle\Bundle\PluginBundleBase;
 use Mautic\PluginBundle\Entity\Plugin;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
@@ -66,6 +67,11 @@ class MauticInfobipBundle extends PluginBundleBase
         // The body sent to Infobip and the body it answered, kept per send for the details modal.
         if (null !== $installedSchema && $installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME) && !$installedSchema->getTable(MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME)->hasColumn('request_body')) {
             $factory->getDatabase()->executeStatement('ALTER TABLE '.MAUTIC_TABLE_PREFIX.InfobipSmsSend::TABLE_NAME.' ADD request_body LONGTEXT DEFAULT NULL, ADD response_body LONGTEXT DEFAULT NULL');
+        }
+
+        // 0.40.0: the table of the Log tab (step-by-step log of every SMS).
+        if (!empty($metadata[InfobipEventLogEntry::class]) && (null === $installedSchema || !$installedSchema->hasTable(MAUTIC_TABLE_PREFIX.InfobipEventLogEntry::TABLE_NAME))) {
+            self::installPluginSchema([$metadata[InfobipEventLogEntry::class]], $factory);
         }
 
         self::addOrigin($installedSchema, $factory);

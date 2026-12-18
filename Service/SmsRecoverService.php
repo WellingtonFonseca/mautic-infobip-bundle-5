@@ -6,9 +6,11 @@ namespace MauticPlugin\MauticInfobipBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CoreBundle\Security\Permissions\CorePermissions;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -35,6 +37,7 @@ class SmsRecoverService
         private readonly SmsReportProcessor $processor,
         private readonly LoggerInterface $logger,
         private readonly CorePermissions $security,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -56,6 +59,43 @@ class SmsRecoverService
      * @throws \InvalidArgumentException when $maxAgeHours is not 1 to 48, or $afterId is negative
      */
     public function recover(int $maxAgeHours = self::MAX_AGE_HOURS, bool $dryRun = false, ?int $maxCalls = null, int $afterId = 0): array
+    {
+        // Log tab: only the start and the end of a run, never a line per status (Wellington 2026-12-18); a dry run changes nothing and logs nothing.
+        $logged = !$dryRun && $maxAgeHours >= 1 && $maxAgeHours <= self::MAX_AGE_HOURS && $afterId >= 0;
+
+        if ($logged) {
+            EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_RECOVER, 'recover start', null, null, sprintf('max age %d h%s', $maxAgeHours, null === $maxCalls ? '' : ', max calls '.$maxCalls));
+        }
+
+        try {
+            $summary = $this->run($maxAgeHours, $dryRun, $maxCalls, $afterId);
+        } catch (\Throwable $e) {
+            if ($logged) {
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_RECOVER, 'recover end', null, null, 'run aborted: '.get_debug_type($e), true);
+            }
+
+            throw $e;
+        }
+
+        if ($logged) {
+            EventLog::note(
+                $this->eventLog,
+                InfobipEventLogEntry::SOURCE_RECOVER,
+                'recover end',
+                null,
+                null,
+                sprintf('asked %d, applied %d, unknown %d, calls %d, numbers without logs scope %d, errors %d, truncated %s', $summary['asked'], $summary['applied'], $summary['unknown'], $summary['calls'], $summary['skippedNumbers'], $summary['errors'], $summary['truncated'] ? 'yes' : 'no'),
+                $summary['errors'] > 0,
+            );
+        }
+
+        return $summary;
+    }
+
+    /**
+     * @return array{dryRun: bool, maxAgeHours: int, candidates: int, numbers: int, asked: int, applied: int, unknown: int, calls: int, skippedNumbers: int, skippedSends: int, errors: int, truncated: bool, remaining: int, nextAfterId: int|null}
+     */
+    private function run(int $maxAgeHours, bool $dryRun, ?int $maxCalls, int $afterId): array
     {
         if ($maxAgeHours < 1 || $maxAgeHours > self::MAX_AGE_HOURS) {
             throw new \InvalidArgumentException('maxAgeHours must be a whole number from 1 to 48.');

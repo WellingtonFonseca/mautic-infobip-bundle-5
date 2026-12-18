@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use Mautic\LeadBundle\Entity\DoNotContact as DNC;
 use Mautic\LeadBundle\Model\DoNotContact;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 
 /**
  * An SMS reply forwarded by Infobip: when the whole text is one of the opt-out words of the number, the contacts with
@@ -18,6 +20,7 @@ class InboundOptOut
     public function __construct(
         private readonly Connection $connection,
         private readonly DoNotContact $doNotContact,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -58,6 +61,9 @@ class InboundOptOut
         $text = (string) ($result['text'] ?? $result['cleanText'] ?? '');
         $word = $this->matchWord($number, $text);
 
+        // The reply text is stored (Wellington 2026-12-18: to map the opt-out words); EventLog masks phones, e-mails and URLs inside it.
+        EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_INBOUND, null === $word ? 'reply received, not an opt-out word' : 'reply received, opt-out word', null, isset($result['messageId']) ? (string) $result['messageId'] : null, sprintf('number #%d, reply: %s', (int) $number->getId(), mb_substr($text, 0, 500)));
+
         if (null === $word) {
             return 0;
         }
@@ -67,6 +73,7 @@ class InboundOptOut
         foreach ($this->contactIds((string) ($result['from'] ?? '')) as $id) {
             if (false !== $this->doNotContact->addDncForContact($id, 'sms', DNC::UNSUBSCRIBED, 'SMS reply: '.$word)) {
                 ++$marked;
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_INBOUND, 'contact marked do-not-contact', $id, null, sprintf("opt-out word '%s': contact #%d marked do-not-contact (sms)", $word, $id));
             }
         }
 

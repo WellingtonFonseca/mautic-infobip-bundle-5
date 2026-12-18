@@ -28,6 +28,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
         }
 
         $jsRelativePath        = 'Assets/js/plugin-changelog-tab.js';
+        $logJsRelativePath     = 'Assets/js/plugin-log-tab.js';
         $aboutJsRelativePath   = 'Assets/js/plugin-about-tab.js';
         $numbersJsRelativePath = 'Assets/js/infobip-numbers.js';
         $statusJsRelativePath  = 'Assets/js/number-status-toggle.js';
@@ -37,6 +38,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
 
         $customContentEvent->addContent(
             '<script src="/plugins/MauticInfobipBundle/'.$jsRelativePath.'?v='.$this->assetVersion($jsRelativePath).'"></script>'
+            .'<script src="/plugins/MauticInfobipBundle/'.$logJsRelativePath.'?v='.$this->assetVersion($logJsRelativePath).'"></script>'
             .'<script src="/plugins/MauticInfobipBundle/'.$aboutJsRelativePath.'?v='.$this->assetVersion($aboutJsRelativePath).'"></script>'
             .'<script src="/plugins/MauticInfobipBundle/'.$numbersJsRelativePath.'?v='.$this->assetVersion($numbersJsRelativePath).'"></script>'
             .'<script src="/plugins/MauticInfobipBundle/'.$statusJsRelativePath.'?v='.$this->assetVersion($statusJsRelativePath).'"></script>'

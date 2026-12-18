@@ -8,12 +8,14 @@ use Mautic\CampaignBundle\Event\PendingEvent;
 use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsTemplate;
 use MauticPlugin\MauticInfobipBundle\InfobipEvents;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipSmsTemplateModel;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use MauticPlugin\MauticInfobipBundle\Service\SmsTemplateText;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -40,6 +42,7 @@ class SmsSendSubscriber implements EventSubscriberInterface
         private readonly InfobipSmsSender $sender,
         private readonly DncModel $dncModel,
         private readonly TranslatorInterface $translator,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -63,6 +66,7 @@ class SmsSendSubscriber implements EventSubscriberInterface
         // Checked before the status branch on purpose: a deleted template is a configuration error worth surfacing in 'test' too.
         if (!$template instanceof InfobipSmsTemplate || null === $template->getId()) {
             $event->failAll($this->translator->trans('mautic.infobip.campaign.sms.error.template_not_found', ['%id%' => (int) ($config['smsTemplate'] ?? 0)]));
+            EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, 'step failed', null, null, sprintf('SMS template #%d not found', (int) ($config['smsTemplate'] ?? 0)), true);
 
             return;
         }
@@ -80,7 +84,8 @@ class SmsSendSubscriber implements EventSubscriberInterface
             $context = ['source' => InfobipSmsSend::SOURCE_INFOBIP, 'origin' => InfobipSmsSend::ORIGIN_CAMPAIGN, 'campaignLogId' => $log->getId(), 'templateId' => $template->getId()];
 
             if ('test' === $status || 'paused' === $status) {
-                $this->sender->recordNotSent($number, $contact->getId(), $phone, $text, $context);
+                $notSent = $this->sender->recordNotSent($number, $contact->getId(), $phone, $text, $context);
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, 'not sent', $contact->getId(), null, 'step in '.$status, false, null, $notSent->getId());
                 $log->appendToMetadata(['infobip' => $summary + ['sent' => false]]);
                 $event->pass($log);
 
@@ -89,24 +94,28 @@ class SmsSendSubscriber implements EventSubscriberInterface
 
             if (DoNotContact::IS_CONTACTABLE !== $this->dncModel->isContactable($contact, 'sms')) {
                 $event->passWithError($log, $this->translator->trans('mautic.infobip.campaign.sms.error.dnc'));
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, 'skipped', $contact->getId(), null, 'contact is do-not-contact (sms)');
 
                 continue;
             }
 
             if ('' === $phone) {
                 $event->fail($log, $this->translator->trans('mautic.infobip.campaign.sms.error.no_phone'));
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, 'step failed', $contact->getId(), null, 'contact has no phone', true);
 
                 continue;
             }
 
             if (null === $number || null === $number->getId() || !$number->isPublished()) {
                 $event->fail($log, $this->translator->trans('mautic.infobip.campaign.sms.error.number_unavailable'));
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, 'step failed', $contact->getId(), null, 'number unavailable (missing, unpublished or deleted)', true);
 
                 continue;
             }
 
             if ('' === trim($text)) {
                 $event->fail($log, $this->translator->trans('mautic.infobip.campaign.sms.error.empty_text'));
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, 'step failed', $contact->getId(), null, 'SMS text is empty', true);
 
                 continue;
             }
@@ -119,6 +128,8 @@ class SmsSendSubscriber implements EventSubscriberInterface
             } else {
                 $event->fail($log, (string) $answer['error']);
             }
+
+            EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_CAMPAIGN, $answer['accepted'] ? 'step passed' : 'step failed', $contact->getId(), $answer['messageId'], $answer['accepted'] ? null : (string) $answer['error'], !$answer['accepted'], null, $answer['sendId'] ?? null);
         }
     }
 

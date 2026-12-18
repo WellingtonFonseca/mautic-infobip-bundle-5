@@ -8,11 +8,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Event\SmsReportEvent;
 use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
 use MauticPlugin\MauticInfobipBundle\EventListener\SmsSendSubscriber;
 use MauticPlugin\MauticInfobipBundle\InfobipEvents;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -39,6 +41,7 @@ class SmsReportProcessor
         private readonly EventDispatcherInterface $dispatcher,
         private readonly LoggerInterface $logger,
         private readonly SmsStatusNotifier $notifier,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -61,6 +64,8 @@ class SmsReportProcessor
             }
 
             if (!$legacy instanceof LeadEventLog) {
+                $this->note($source, $event, null, 'skipped', sprintf('no send for message id (number #%d)', $event->getNumberId()));
+
                 return;
             }
         }
@@ -76,6 +81,7 @@ class SmsReportProcessor
             if ($send instanceof InfobipSmsSend) {
                 $old     = $this->applyToRow($send, $event, $failed);
                 $changed = null !== $old;
+                $this->note($source, $event, $send, $changed ? 'status changed' : 'skipped', $changed ? sprintf('%s -> %s (%s)', $old, $send->getStatus(), (string) ($event->getErrorName() ?? $event->getStatusName())) : 'replayed or out-of-order report, no change');
 
                 if ($changed) {
                     $this->writeBack($send->getCampaignLogId(), $event);
@@ -88,10 +94,11 @@ class SmsReportProcessor
             if ($failed && $leadId > 0 && InfobipErrorCodes::isContactKind($kind)) {
                 $reason = InfobipErrorCodes::KIND_CONTACT_UNSUBSCRIBE === $kind ? DoNotContact::UNSUBSCRIBED : DoNotContact::BOUNCED;
                 $this->dncModel->addDncForContact($leadId, 'sms', $reason, 'Infobip: '.($event->getErrorName() ?? $event->getStatusName()));
+                $this->note($source, $event, $send, 'contact marked do-not-contact', sprintf('%s: %s', DoNotContact::UNSUBSCRIBED === $reason ? 'unsubscribed' : 'bounced', (string) ($event->getErrorName() ?? $event->getStatusName())), false, $leadId);
             }
 
             if ($changed && $failed && InfobipErrorCodes::KIND_ACCOUNT === $kind) {
-                $this->raiseAccountError($event, $send);
+                $this->raiseAccountError($event, $send, $source);
             }
         } finally {
             // Last, and also when the write-back, DNC or account error throws: the status is already saved, and the retry of the
@@ -100,6 +107,18 @@ class SmsReportProcessor
                 $this->notifier->notify($send, $old, $source, $this->occurredAt($event));
             }
         }
+    }
+
+    /**
+     * One line of the Log tab. Nothing from the recovery cron (Wellington 2026-12-18: it logs only its start and end).
+     */
+    private function note(string $source, SmsReportEvent $event, ?InfobipSmsSend $send, string $step, string $message, bool $error = false, ?int $contactId = null): void
+    {
+        if (SmsStatusChangedEvent::SOURCE_RECOVER === $source) {
+            return;
+        }
+
+        EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_REPORT, $step, $contactId ?? $send?->getLeadId(), $event->getMessageId(), $message, $error, null, $send?->getId());
     }
 
     private function find(string $callbackData, string $messageId, int $numberId): ?InfobipSmsSend
@@ -173,7 +192,7 @@ class SmsReportProcessor
         $this->em->flush();
     }
 
-    private function raiseAccountError(SmsReportEvent $event, ?InfobipSmsSend $send): void
+    private function raiseAccountError(SmsReportEvent $event, ?InfobipSmsSend $send, string $source): void
     {
         $code = (string) ($event->getErrorName() ?? $event->getStatusName());
 
@@ -189,6 +208,8 @@ class SmsReportProcessor
                 ->getQuery()->getSingleScalarResult();
 
             if ($earlier > 0) {
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_ALERT, 'account alert skipped', null, $event->getMessageId(), sprintf('already raised in the last 6 hours (%s, number #%d)', $code, $event->getNumberId()), false, null, $send->getId());
+
                 return;
             }
         }
@@ -200,6 +221,7 @@ class SmsReportProcessor
         }
 
         $this->logger->error('Infobip: an SMS was refused because of the account.', ['number_id' => $event->getNumberId(), 'code' => $code, 'description' => $event->getDescription()]);
+        EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_ALERT, 'account alert raised', null, $event->getMessageId(), sprintf('%s (number #%d)', $code, $event->getNumberId()), true, null, $send?->getId());
         $this->dispatcher->dispatch($event, InfobipEvents::SMS_ACCOUNT_ERROR);
     }
 

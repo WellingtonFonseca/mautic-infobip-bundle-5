@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticInfobipBundle\Integration;
 use Mautic\PluginBundle\Entity\Integration;
 use Mautic\PluginBundle\Integration\AbstractIntegration;
 use MauticPlugin\MauticInfobipBundle\Service\Changelog;
+use MauticPlugin\MauticInfobipBundle\Service\SendFilters;
 
 /**
  * Gives the plugin its tile on Settings > Plugins. The plugin has no keys and no features yet, so a new integration is born on, and
@@ -63,7 +64,7 @@ class MauticInfobipIntegration extends AbstractIntegration
         return [
             'custom'     => true,
             'template'   => '@MauticInfobip/Integration/_notes.html.twig',
-            'parameters' => ['days' => Changelog::days(), 'icon' => self::ICON, 'version' => self::version(), 'docsUrl' => self::DOCS_URL],
+            'parameters' => ['days' => Changelog::days(), 'icon' => self::ICON, 'version' => self::version(), 'docsUrl' => self::DOCS_URL, 'logDateFormat' => $this->logDateFormat()],
         ];
     }
 
@@ -75,5 +76,13 @@ class MauticInfobipIntegration extends AbstractIntegration
         $config = require __DIR__.'/../Config/config.php';
 
         return (string) ($config['version'] ?? '');
+    }
+
+    /** The date format the Log tab's period fields use: the same table as the Disparos SMS screen (SendFilters::DATE_FORMATS). */
+    private function logDateFormat(): string
+    {
+        $locale = $this->translator->getLocale();
+
+        return SendFilters::DATE_FORMATS[$locale] ?? SendFilters::DATE_FORMATS[explode('_', $locale)[0]] ?? SendFilters::DATE_FORMATS['pt_BR'];
     }
 }

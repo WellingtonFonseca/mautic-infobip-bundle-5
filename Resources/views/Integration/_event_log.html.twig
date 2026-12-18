@@ -1,0 +1,27 @@
+{#
+  The step-by-step log of every Infobip send (the "Log" tab): no table on the screen, only a period (whole days, the date field
+  core uses) and the buttons that download the rows as CSV (plain text, for the chat) or Excel.
+  Assets/js/plugin-log-tab.js moves the block into a tab of its own. Without the script the block stays under the fields of the first tab.
+  Needs: logDateFormat (the system language's date format, d/m/Y ...).
+#}
+
+<div class="mauticinfobip-event-log-block" data-tab-label="{{ 'mautic.mauticinfobip.settings.event_log.tab'|trans }}" data-onload-callback="mauticinfobipLogTab"
+     data-download-url="{{ path('mautic_mauticinfobip_eventlog_download') }}"
+     data-msg-session="{{ 'mautic.mauticinfobip.settings.event_log.session_expired'|trans }}" data-msg-nofile="{{ 'mautic.mauticinfobip.settings.event_log.no_file'|trans }}">
+    <h4 class="mauticinfobip-event-log-title mt-lg mb-sm">{{ 'mautic.mauticinfobip.settings.event_log.title'|trans }}</h4>
+    <p class="text-muted">{{ 'mautic.mauticinfobip.settings.event_log.help'|trans }}</p>
+    <div class="mauticinfobip-event-log-filter">
+        <div class="form-group">
+            <label class="control-label" for="mauticinfobip-log-from">{{ 'mautic.mauticinfobip.settings.event_log.from'|trans }}</label>
+            <input type="text" id="mauticinfobip-log-from" class="form-control" data-log-filter="from" data-toggle="date" data-format="{{ logDateFormat }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="control-label" for="mauticinfobip-log-to">{{ 'mautic.mauticinfobip.settings.event_log.to'|trans }}</label>
+            <input type="text" id="mauticinfobip-log-to" class="form-control" data-log-filter="to" data-toggle="date" data-format="{{ logDateFormat }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <button type="button" class="btn btn-primary" data-log-download="csv"><i class="ri-download-line" aria-hidden="true"></i> {{ 'mautic.mauticinfobip.settings.event_log.download_csv'|trans }}</button>
+            <button type="button" class="btn btn-primary" data-log-download="xlsx"><i class="ri-file-excel-2-line" aria-hidden="true"></i> {{ 'mautic.mauticinfobip.settings.event_log.download_xlsx'|trans }}</button>
+        </div>
+    </div>
+</div>

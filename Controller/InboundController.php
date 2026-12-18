@@ -7,6 +7,8 @@ namespace MauticPlugin\MauticInfobipBundle\Controller;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Model\InfobipNumberModel;
 use MauticPlugin\MauticInfobipBundle\Service\InboundOptOut;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,6 +24,7 @@ class InboundController extends AbstractController
         private readonly InfobipNumberModel $model,
         private readonly InboundOptOut $optOut,
         private readonly LoggerInterface $logger,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -30,6 +33,9 @@ class InboundController extends AbstractController
         $number = $this->model->getRepository()->find((int) $numberId);
 
         if (!$number instanceof InfobipNumber || '' === (string) $number->getReportToken() || !hash_equals((string) $number->getReportToken(), $token)) {
+            // The token is never logged: only the number id of the URL.
+            EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_INBOUND, 'reply rejected', null, null, sprintf('unknown number or wrong token (number #%d)', (int) $numberId), true);
+
             return new JsonResponse(null, 403);
         }
 
@@ -45,6 +51,7 @@ class InboundController extends AbstractController
                 $this->optOut->handle($number, $result);
             } catch (\Throwable $e) {
                 $this->logger->error('Infobip inbound webhook error: '.$e->getMessage(), ['exception' => $e]);
+                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_INBOUND, 'reply failed', null, null, 'reply not processed: '.get_debug_type($e), true);
             }
         }
 

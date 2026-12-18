@@ -1,8 +1,9 @@
 {#
   The 'custom' note of the plugin's settings screen (Integration::getFormNotes('custom'), drawn under the fields of the
   first tab): the About block and the change log. Assets/js/plugin-about-tab.js and plugin-changelog-tab.js move them into tabs of their own.
-  Needs: days (Service/Changelog::days()), icon, version, docsUrl.
+  Needs: logDateFormat (SendFilters::dateFormat()), days (Service/Changelog::days()), icon, version, docsUrl.
 #}
 
 {% include '@MauticInfobip/Integration/_about.html.twig' %}
+{% include '@MauticInfobip/Integration/_event_log.html.twig' %}
 {% include '@MauticInfobip/Integration/_changelog.html.twig' %}

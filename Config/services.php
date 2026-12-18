@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Mautic\CoreBundle\DependencyInjection\MauticCoreExtension;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+
 return function (ContainerConfigurator $configurator): void {
     $services = $configurator->services()
         ->defaults()
@@ -27,6 +29,10 @@ return function (ContainerConfigurator $configurator): void {
     // Entity repositories (CommonRepository is a ServiceEntityRepository) are services tagged for Doctrine, as in core bundles.
     $services->load('MauticPlugin\\MauticInfobipBundle\\Entity\\', '../Entity/*Repository.php')
         ->tag(Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\ServiceRepositoryCompilerPass::REPOSITORY_SERVICE_TAG);
+
+    // The step log of the Log tab: the throttle file of its prune lives in the Mautic cache dir (shared by web and CLI).
+    $services->set(MauticPlugin\MauticInfobipBundle\Service\Log\EventLog::class)
+        ->args([service('doctrine.orm.entity_manager'), service(Psr\Log\LoggerInterface::class), '%kernel.cache_dir%']);
 
     // The permission set is found by this tag (core does not autoconfigure it for plugins).
     $services->set(MauticPlugin\MauticInfobipBundle\Security\Permissions\InfobipPermissions::class)

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticInfobipBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipSmsSend;
 use MauticPlugin\MauticInfobipBundle\Event\SmsStatusChangedEvent;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 
 /**
  * The one way an SMS leaves through this plugin, for any caller (the campaign action, the n8n dispatch, anything else): it writes
@@ -25,6 +27,7 @@ class InfobipSmsSender
         private readonly EntityManagerInterface $em,
         private readonly InfobipClient $client,
         private readonly SmsStatusNotifier $notifier,
+        private readonly ?EventLog $log = null,
     ) {
     }
 
@@ -42,9 +45,13 @@ class InfobipSmsSender
         // Flushed before the call: its id is the callbackData, and a send that dies half way still leaves its trace.
         $this->em->flush();
 
+        $sendId = $send->getId();
+        EventLog::note($this->log, InfobipEventLogEntry::SOURCE_SEND, 'send start', $contactId, null, sprintf('number #%s, source %s, origin %s', (string) $number->getId(), $send->getSource(), $send->getOrigin()), false, null, $sendId);
+
         try {
             $answer = $this->client->sendSms($number, $phone, $text, InfobipSmsSend::CALLBACK_PREFIX.$send->getId());
         } catch (\Throwable $e) {
+            EventLog::note($this->log, InfobipEventLogEntry::SOURCE_SEND, 'send failed with an exception', $contactId, null, get_debug_type($e).': '.$e->getMessage(), true, null, $sendId);
             // The pending row exists: its event is not lost when the call dies.
             $this->notifier->notify($send, null, SmsStatusChangedEvent::SOURCE_SEND, null, InfobipSmsSend::STATUS_PENDING);
 
@@ -56,6 +63,21 @@ class InfobipSmsSender
         if (!$answer['accepted']) {
             $send->setError((string) $answer['error'])->setErrorCode($answer['code']);
         }
+
+        $accepted = (bool) $answer['accepted'];
+        EventLog::note(
+            $this->log,
+            InfobipEventLogEntry::SOURCE_SEND,
+            $accepted ? 'accepted by Infobip' : 'refused by Infobip',
+            $contactId,
+            $answer['messageId'] ?? null,
+            $accepted
+                ? sprintf('HTTP %s, message id %s', (string) ($answer['status'] ?? '-'), (string) $answer['messageId'])
+                : sprintf('HTTP %s, code %s, error: %s', (string) ($answer['status'] ?? '-'), (string) ($answer['code'] ?? '-'), (string) $answer['error']),
+            !$accepted,
+            '' === (string) ($answer['response'] ?? '') ? null : (string) $answer['response'],
+            $sendId,
+        );
 
         $send->addHistory($send->getStatus(), (string) ($answer['messageId'] ?? $answer['error'] ?? ''));
         // Persist again: the mapping tracks changes only on persist (Mautic's ClassMetadataBuilder: deferred explicit).

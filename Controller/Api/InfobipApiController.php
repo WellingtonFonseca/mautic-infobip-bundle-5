@@ -23,6 +23,8 @@ use MauticPlugin\MauticInfobipBundle\Service\SendListReader;
 use MauticPlugin\MauticInfobipBundle\Service\SmsRecoverService;
 use MauticPlugin\MauticInfobipBundle\Service\SmsTemplateText;
 use MauticPlugin\MauticInfobipBundle\Service\SmsTemplateUsageFinder;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipEventLogEntry;
+use MauticPlugin\MauticInfobipBundle\Service\Log\EventLog;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -79,7 +81,7 @@ class InfobipApiController extends CommonController
      * POST /api/infobip/sms-sends  {number: <number id>, contactId, templateId | text, phone?: override, dryRun?: true}
      * dryRun (default true): answers what would go out and sends nothing, records nothing. Only dryRun=false sends.
      */
-    public function sendSmsAction(Request $request, EntityManagerInterface $em, LeadModel $leads, InfobipSmsSender $sender, DncModel $dncModel): JsonResponse
+    public function sendSmsAction(Request $request, EntityManagerInterface $em, LeadModel $leads, InfobipSmsSender $sender, DncModel $dncModel, EventLog $eventLog): JsonResponse
     {
         $json = json_decode($request->getContent() ?: '[]', true);
         $data = array_replace($request->request->all(), is_array($json) ? $json : []);
@@ -173,6 +175,10 @@ class InfobipApiController extends CommonController
         $preview = ['dryRun' => $dry, 'origin' => (string) $data['origin'], 'number' => $number->getId(), 'contactId' => $contact->getId(), 'templateId' => $templateId, 'phone' => ltrim($phone, '+'), 'text' => $text];
 
         if (DoNotContact::IS_CONTACTABLE !== $dncModel->isContactable($contact, 'sms')) {
+            if (!$dry) {
+                EventLog::note($eventLog, InfobipEventLogEntry::SOURCE_API, 'refused', $contact->getId(), null, sprintf('contact is do-not-contact (sms), source %s', $source));
+            }
+
             return $this->fail('contactId: the contact is not contactable by SMS (do not contact)', 422);
         }
 

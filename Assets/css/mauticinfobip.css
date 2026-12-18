@@ -134,8 +134,17 @@ a[data-infobip-status-action]:hover * {
 }
 
 /* "Sobre" tab of the settings modal (widened to fit, only the modal that holds the About block) */
-.modal-dialog:has(.mauticinfobip-about-block) { width: 780px; max-width: 95vw; }
+.modal-dialog:has(.mauticinfobip-about-block),
+.modal-dialog:has(.mauticinfobip-event-log-block) { width: 780px; max-width: 95vw; }
 .mauticinfobip-about { padding: 24px 16px; }
 .mauticinfobip-about__icon { height: 160px; margin: 0 auto 16px; }
 .mauticinfobip-about__title { margin: 0 0 8px; }
 .mauticinfobip-about__text { max-width: 520px; margin: 0 auto; }
+
+/* The Log tab: the date fields and the download buttons in one row (the settings modal is widened for it). */
+.mauticinfobip-event-log-filter {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
