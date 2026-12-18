@@ -38,7 +38,7 @@ class ReportController extends AbstractController
             // Same answer for an unknown number and a wrong token: nothing to learn from it.
             if (!$number instanceof InfobipNumber || '' === (string) $number->getReportToken() || !hash_equals((string) $number->getReportToken(), $token)) {
                 // The token is never logged: only the number id of the URL.
-                EventLog::note($this->eventLog, InfobipEventLogEntry::SOURCE_REPORT, 'report rejected', null, null, sprintf('unknown number or wrong token (number #%d)', (int) $numberId), true);
+                EventLog::noteRejected($this->eventLog, InfobipEventLogEntry::SOURCE_REPORT, 'report rejected', (int) $numberId, $number instanceof InfobipNumber);
 
                 return new JsonResponse(null, 404);
             }

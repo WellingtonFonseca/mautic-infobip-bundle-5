@@ -65,6 +65,33 @@ class EventLog
     }
 
     /**
+     * Wrong-token webhook call of a KNOWN number: one error line per number id and source per minute at most (an open URL must not flood the table).
+     * Unknown number id: nothing is written. The token is never logged.
+     */
+    public static function noteRejected(?self $log, string $source, string $step, int $numberId, bool $numberKnown): void
+    {
+        if (null === $log || !$numberKnown || !$log->rejectedDue($source, $numberId, time())) {
+            return;
+        }
+
+        $log->error($source, $step, null, null, null, sprintf('wrong token (number #%d)', $numberId));
+    }
+
+    private function rejectedDue(string $source, int $numberId, int $now): bool
+    {
+        $dir  = '' !== $this->cacheDir ? $this->cacheDir : sys_get_temp_dir();
+        $file = $dir.'/infobip_event_log_rejected_'.md5($source.'|'.$numberId.'|'.__DIR__);
+        $last = is_file($file) ? (int) @file_get_contents($file) : 0;
+
+        if ($now - $last < 60) {
+            return false;
+        }
+
+        // cannot store the time: write nothing rather than one row per request
+        return false !== @file_put_contents($file, (string) $now);
+    }
+
+    /**
      * Masks what must not stay in a log: URLs, e-mail addresses, phone numbers, tokens and the value of name, phone and secret keys of a JSON answer.
      * Ids, statuses and sort keys stay (they are what the log is read for).
      */
